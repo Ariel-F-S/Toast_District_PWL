@@ -260,10 +260,16 @@
 
             <div class="row g-4">
                 @forelse ($menus->where('kategori', 'manis') as $menu)
+                    @php
+                        $menuImg = $menu->gambar
+                            ? (str_starts_with($menu->gambar, 'menus/') ? asset('storage/' . $menu->gambar) : asset($menu->gambar))
+                            : '';
+                    @endphp
                     <div class="col-12 col-sm-6 col-lg-3 menu-item" data-category="{{ $menu->kategori }}">
                         <div class="menu-card"
                             data-bs-toggle="modal"
                             data-bs-target="#menuDetailModal"
+                            data-id="{{ $menu->id }}"
                             data-name="{{ $menu->nama_menu }}"
                             data-category="Sweet Toast"
                             data-category-class="sweet"
@@ -271,11 +277,11 @@
                             data-price="Rp{{ number_format($menu->harga, 0, ',', '.') }}"
                             data-stok="{{ $menu->stok }}"
                             data-status="{{ $menu->status_tersedia && $menu->stok > 0 ? 'Tersedia' : 'Habis' }}"
-                            data-image="{{ $menu->gambar ? asset($menu->gambar) : '' }}">
+                            data-image="{{ $menuImg }}">
 
                             <div class="menu-visual">
                                 @if ($menu->gambar)
-                                    <img src="{{ asset($menu->gambar) }}" alt="{{ $menu->nama_menu }}">
+                                    <img src="{{ $menuImg }}" alt="{{ $menu->nama_menu }}">
                                 @else
                                     <i class="bi bi-cup-hot"></i>
                                 @endif
@@ -318,10 +324,16 @@
 
             <div class="row g-4">
                 @forelse ($menus->where('kategori', 'asin') as $menu)
+                    @php
+                        $menuImg = $menu->gambar
+                            ? (str_starts_with($menu->gambar, 'menus/') ? asset('storage/' . $menu->gambar) : asset($menu->gambar))
+                            : '';
+                    @endphp
                     <div class="col-12 col-sm-6 col-lg-3 menu-item" data-category="{{ $menu->kategori }}">
                         <div class="menu-card"
                             data-bs-toggle="modal"
                             data-bs-target="#menuDetailModal"
+                            data-id="{{ $menu->id }}"
                             data-name="{{ $menu->nama_menu }}"
                             data-category="Salted Toast"
                             data-category-class="salty"
@@ -329,11 +341,11 @@
                             data-price="Rp{{ number_format($menu->harga, 0, ',', '.') }}"
                             data-stok="{{ $menu->stok }}"
                             data-status="{{ $menu->status_tersedia && $menu->stok > 0 ? 'Tersedia' : 'Habis' }}"
-                            data-image="{{ $menu->gambar ? asset($menu->gambar) : '' }}">
+                            data-image="{{ $menuImg }}">
 
                             <div class="menu-visual">
                                 @if ($menu->gambar)
-                                    <img src="{{ asset($menu->gambar) }}" alt="{{ $menu->nama_menu }}">
+                                    <img src="{{ $menuImg }}" alt="{{ $menu->nama_menu }}">
                                 @else
                                     <i class="bi bi-egg-fried"></i>
                                 @endif
@@ -410,6 +422,19 @@
                         <span id="modalMenuStok" class="fw-bold" style="color:#49372b;">50 porsi</span>
                     </div>
                 </div>
+
+                <!-- TOMBOL PESAN SEKARANG -->
+                <div class="mt-4 d-grid">
+                    @guest
+                        <a href="{{ url('/login?pesan=1') }}" id="modalOrderBtn" class="btn btn-toast py-2 fw-semibold">
+                            <i class="bi bi-bag-heart me-1"></i> Pesan Sekarang
+                        </a>
+                    @else
+                        <a href="{{ url('/pelanggan/order') }}" id="modalOrderBtn" class="btn btn-toast py-2 fw-semibold">
+                            <i class="bi bi-bag-heart me-1"></i> Pesan Sekarang
+                        </a>
+                    @endguest
+                </div>
             </div>
         </div>
     </div>
@@ -468,7 +493,6 @@
         });
     });
 
-    // Isi data ke Modal Detail Produk saat kartu diklik
     const menuDetailModal = document.getElementById('menuDetailModal');
     menuDetailModal.addEventListener('show.bs.modal', function (event) {
         const card = event.relatedTarget;
@@ -478,7 +502,7 @@
         const categoryClass = card.getAttribute('data-category-class');
         const description = card.getAttribute('data-description');
         const price = card.getAttribute('data-price');
-        const stok = card.getAttribute('data-stok');
+        const stok = parseInt(card.getAttribute('data-stok'), 10);
         const status = card.getAttribute('data-status');
         const image = card.getAttribute('data-image');
 
@@ -494,6 +518,17 @@
         const statusBadge = document.getElementById('modalMenuStatus');
         statusBadge.textContent = status;
         statusBadge.className = status === 'Tersedia' ? 'badge rounded-pill bg-success' : 'badge rounded-pill bg-danger';
+
+        const orderBtn = document.getElementById('modalOrderBtn');
+        if (status !== 'Tersedia' || stok <= 0) {
+            orderBtn.classList.add('disabled', 'btn-secondary');
+            orderBtn.classList.remove('btn-toast');
+            orderBtn.innerHTML = '<i class="bi bi-x-circle me-1"></i> Stok Habis';
+        } else {
+            orderBtn.classList.remove('disabled', 'btn-secondary');
+            orderBtn.classList.add('btn-toast');
+            orderBtn.innerHTML = '<i class="bi bi-bag-heart me-1"></i> Pesan Sekarang';
+        }
 
         const imgEl = document.getElementById('modalMenuImage');
         imgEl.src = image;

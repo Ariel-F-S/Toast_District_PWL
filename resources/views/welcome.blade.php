@@ -319,11 +319,18 @@
                 </p>
 
                 <div class="d-flex flex-wrap align-items-center gap-3">
-                    <a href="{{ url('/menu') }}" class="btn btn-toast px-4 py-2">
+                    @guest
+                        <a href="{{ url('/login?pesan=1') }}" class="btn btn-toast px-4 py-2">
+                            <i class="bi bi-bag-heart me-1"></i> Pesan Sekarang
+                        </a>
+                    @else
+                        <a href="{{ url('/menu') }}" class="btn btn-toast px-4 py-2">
+                            <i class="bi bi-bag-heart me-1"></i> Pesan Sekarang
+                        </a>
+                    @endguest
+
+                    <a href="{{ url('/menu') }}" class="btn btn-toast-outline px-4 py-2">
                         Lihat Daftar Menu <i class="bi bi-arrow-right ms-1"></i>
-                    </a>
-                    <a href="#cerita-kami" class="btn btn-toast-outline px-4 py-2">
-                        Tentang {{ $profile->nama_usaha ?? 'Toast.district' }}
                     </a>
                 </div>
             </div>
@@ -394,7 +401,7 @@
     </div>
 </section>
 
-<!-- 3. BLOK GELAP: RACIKAN KAMI -->
+<!-- 3. BLOK GELAP: RACIKAN KAMI (BIAR HALAMAN TIDAK MONOTON WARNA KREM) -->
 <section id="racikan-kami" class="dark-craft-section story-section">
     <div class="container">
         <div class="row g-5">
@@ -515,7 +522,17 @@
                             Langsung cek titik lokasi outlet kami di Google Maps, hubungi admin lewat WhatsApp, atau lihat halaman sponsorship untuk kerja sama event.
                         </p>
                         <div class="d-flex flex-wrap gap-2">
-                            <a href="{{ $profile->link_maps ?? 'https://share.google/4CLo2bwQs0Di09MrX' }}" target="_blank" class="btn btn-toast">
+                            @guest
+                                <a href="{{ url('/login?pesan=1') }}" class="btn btn-toast">
+                                    <i class="bi bi-bag-check me-1"></i> Pesan Online Sekarang
+                                </a>
+                            @else
+                                <a href="{{ url('/menu') }}" class="btn btn-toast">
+                                    <i class="bi bi-bag-check me-1"></i> Pesan Online Sekarang
+                                </a>
+                            @endguest
+
+                            <a href="{{ $profile->link_maps ?? 'https://share.google/4CLo2bwQs0Di09MrX' }}" target="_blank" class="btn btn-toast-outline">
                                 <i class="bi bi-geo-alt me-1"></i> Buka Google Maps
                             </a>
                             <a href="https://wa.me/{{ $waNumber }}" target="_blank" class="btn btn-toast-outline">
