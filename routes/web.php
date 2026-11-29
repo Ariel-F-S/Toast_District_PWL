@@ -6,6 +6,7 @@ use App\Models\Menu;
 use App\Models\User;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\MenuController;
+use App\Http\Controllers\KasirController;
 
 Route::get('/', function () {
     $menus = Menu::all();
@@ -54,3 +55,9 @@ Route::get('/dashboard', function () {
         'recentOrders'
     ));
 })->middleware(['auth', 'role:owner'])->name('dashboard');
+
+Route::middleware(['auth', 'role:kasir,owner'])->prefix('kasir')->group(function () {
+    Route::get('/', [KasirController::class, 'index'])->name('kasir.index');
+    Route::post('/transaksi', [KasirController::class, 'store'])->name('kasir.store');
+    Route::get('/struk/{order}', [KasirController::class, 'struk'])->name('kasir.struk');
+});
