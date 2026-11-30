@@ -7,6 +7,8 @@ use App\Models\User;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\KasirController;
+use App\Http\Controllers\PesananController;
+use App\Http\Controllers\LaporanController;
 
 Route::get('/', function () {
     $menus = Menu::all();
@@ -34,12 +36,15 @@ Route::middleware(['auth', 'role:owner'])->prefix('owner')->group(function () {
     Route::post('/menus', [MenuController::class, 'store'])->name('owner.menus.store');
     Route::put('/menus/{menu}', [MenuController::class, 'update'])->name('owner.menus.update');
     Route::delete('/menus/{menu}', [MenuController::class, 'destroy'])->name('owner.menus.destroy');
+
+    // Laporan Owner (/owner/laporan)
+    Route::get('/laporan', [LaporanController::class, 'index'])->name('owner.laporan.index');
 });
 
 Route::get('/dashboard', function () {
     $totalPendapatan = DB::table('orders')->where('status_pembayaran', 'lunas')->sum('total_harga');
     $pendapatanTunai = DB::table('orders')->where('status_pembayaran', 'lunas')->where('jenis_pembayaran', 'tunai')->sum('total_harga');
-    $pendapatanQris = DB::table('orders')->where('status_pembayaran', 'lunas')->whereIn('jenis_pembayaran', ['qris_dp', 'qris_lunas'])->sum('total_harga');
+    $pendapatanQris = DB::table('orders')->where('status_pembayaran', 'lunas')->whereIn('jenis_pembayaran', ['qris', 'qris_dp', 'qris_lunas'])->sum('total_harga');
     $totalPesanan = DB::table('orders')->count();
     $totalUser = User::count();
     $totalMenu = DB::table('menus')->count();
@@ -60,4 +65,20 @@ Route::middleware(['auth', 'role:kasir,owner'])->prefix('kasir')->group(function
     Route::get('/', [KasirController::class, 'index'])->name('kasir.index');
     Route::post('/transaksi', [KasirController::class, 'store'])->name('kasir.store');
     Route::get('/struk/{order}', [KasirController::class, 'struk'])->name('kasir.struk');
+});
+
+Route::middleware(['auth'])->prefix('pelanggan')->group(function () {
+    Route::get('/order', [PesananController::class, 'create'])->name('pelanggan.order');
+    Route::post('/order', [PesananController::class, 'store'])->name('pelanggan.order.store');
+    Route::get('/pesanan', [PesananController::class, 'riwayat'])->name('pelanggan.pesanan');
+});
+
+Route::middleware(['auth'])->group(function () {
+    Route::get('/pesan', [PesananController::class, 'create'])->name('pesanan.create');
+    Route::post('/pesan', [PesananController::class, 'store'])->name('pesanan.store');
+});
+
+Route::middleware(['auth', 'role:kasir,owner'])->group(function () {
+    Route::get('/pesanan', [PesananController::class, 'index'])->name('pesanan.index');
+    Route::patch('/pesanan/{order}/status', [PesananController::class, 'updateStatus'])->name('pesanan.updateStatus');
 });

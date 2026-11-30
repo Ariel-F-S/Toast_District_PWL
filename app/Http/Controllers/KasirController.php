@@ -10,7 +10,6 @@ use Illuminate\Validation\ValidationException;
 
 class KasirController extends Controller
 {
-
     public function index()
     {
         $menus = Menu::orderBy('kategori')
@@ -22,19 +21,24 @@ class KasirController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'nama_pemesan'      => ['nullable', 'string', 'max:100'],
-            'no_hp_pemesan'     => ['nullable', 'string', 'max:20'],
-            'metode_pengambilan'=> ['required', 'in:dine_in,pick_up'],
-            'catatan_khusus'    => ['nullable', 'string'],
-            'nominal_dibayar'   => ['required', 'numeric', 'min:0'],
-            'items'             => ['required', 'array', 'min:1'],
-            'items.*.menu_id'   => ['required', 'integer', 'exists:menus,id'],
-            'items.*.jumlah'    => ['required', 'integer', 'min:1'],
+            'nama_pemesan'       => ['nullable', 'string', 'max:100'],
+            'no_hp_pemesan'      => ['nullable', 'string', 'max:20'],
+            'metode_pengambilan' => ['required', 'in:dine_in,pick_up'],
+            'metode_pembayaran'  => ['nullable', 'in:cash,qris,tunai,qr'],
+            'catatan_khusus'     => ['nullable', 'string'],
+            'nominal_dibayar'    => ['required', 'numeric', 'min:0'],
+            'items'              => ['required', 'array', 'min:1'],
+            'items.*.menu_id'    => ['required', 'integer', 'exists:menus,id'],
+            'items.*.jumlah'     => ['required', 'integer', 'min:1'],
         ], [
-            'items.required' => 'Keranjang pesanan masih kosong. Pilih minimal 1 menu.',
-            'items.min'      => 'Keranjang pesanan masih kosong. Pilih minimal 1 menu.',
-            'nominal_dibayar.required' => 'Nominal uang tunai wajib diisi.',
+            'items.required'          => 'Keranjang pesanan masih kosong. Pilih minimal 1 menu.',
+            'items.min'               => 'Keranjang pesanan masih kosong. Pilih minimal 1 menu.',
+            'nominal_dibayar.required'=> 'Nominal uang tunai wajib diisi.',
         ]);
+
+        $rawPayment = strtolower($validated['metode_pembayaran'] ?? 'cash');
+        $metodePembayaran = in_array($rawPayment, ['qris', 'qr'], true) ? 'qris' : 'cash';
+        $jenisPembayaranDb = $metodePembayaran === 'qris' ? 'qris' : 'tunai';
 
         $groupedItems = [];
         foreach ($validated['items'] as $item) {
@@ -43,7 +47,7 @@ class KasirController extends Controller
             $groupedItems[$menuId] = ($groupedItems[$menuId] ?? 0) + $qty;
         }
 
-        $orderData = DB::transaction(function () use ($validated, $groupedItems) {
+        $orderData = DB::transaction(function () use ($validated, $groupedItems, $metodePembayaran, $jenisPembayaranDb) {
             $menuIds = array_keys($groupedItems);
 
             $menus = Menu::whereIn('id', $menuIds)
@@ -102,7 +106,9 @@ class KasirController extends Controller
                 ];
             }
 
-            $nominalDibayar = (float) $validated['nominal_dibayar'];
+            $nominalDibayar = $metodePembayaran === 'qris'
+                ? $totalHarga
+                : (float) $validated['nominal_dibayar'];
 
             if ($nominalDibayar < $totalHarga) {
                 throw ValidationException::withMessages([
@@ -110,7 +116,10 @@ class KasirController extends Controller
                 ]);
             }
 
-            $kembalian = $nominalDibayar - $totalHarga;
+            $kembalian = $metodePembayaran === 'qris'
+                ? 0.0
+                : ($nominalDibayar - $totalHarga);
+
             $kodePesanan = 'POS-' . now()->format('Ymd-His') . '-' . strtoupper(substr(uniqid(), -4));
             $namaPemesan = !empty(trim($validated['nama_pemesan'] ?? ''))
                 ? trim($validated['nama_pemesan'])
@@ -128,7 +137,7 @@ class KasirController extends Controller
                 'tanggal_acara'      => null,
                 'catatan_khusus'     => $validated['catatan_khusus'] ?? null,
                 'total_harga'        => $totalHarga,
-                'jenis_pembayaran'   => 'tunai',
+                'jenis_pembayaran'   => $jenisPembayaranDb,
                 'nominal_dibayar'    => $nominalDibayar,
                 'bukti_pembayaran'   => null,
                 'status_pembayaran'  => 'lunas',
@@ -149,6 +158,7 @@ class KasirController extends Controller
                 'kode_pesanan'       => $kodePesanan,
                 'nama_pemesan'       => $namaPemesan,
                 'metode_pengambilan' => $validated['metode_pengambilan'],
+                'metode_pembayaran'  => $metodePembayaran,
                 'catatan_khusus'     => $validated['catatan_khusus'] ?? null,
                 'kasir_nama'         => Auth::user()->name ?? 'Kasir',
                 'total_harga'        => $totalHarga,
@@ -171,7 +181,7 @@ class KasirController extends Controller
 
         if (!$struk || (int) ($struk['order_id'] ?? 0) !== $orderId) {
             $order = DB::table('orders')->where('id', $orderId)->first();
-            
+
             if (!$order) {
                 abort(404, 'Data struk tidak ditemukan.');
             }
@@ -197,16 +207,22 @@ class KasirController extends Controller
                 }
             }
 
+            $dbPayment = strtolower((string) ($order->jenis_pembayaran ?? 'tunai'));
+            $metodePembayaran = in_array($dbPayment, ['qris', 'qr'], true) ? 'qris' : 'cash';
+
             $struk = [
                 'order_id'           => $order->id,
                 'kode_pesanan'       => $order->kode_pesanan,
                 'nama_pemesan'       => $order->nama_pemesan,
                 'metode_pengambilan' => $order->metode_pengambilan,
+                'metode_pembayaran'  => $metodePembayaran,
                 'catatan_khusus'     => $order->catatan_khusus,
                 'kasir_nama'         => $kasirNama,
                 'total_harga'        => (float) $order->total_harga,
                 'nominal_dibayar'    => (float) $order->nominal_dibayar,
-                'kembalian'          => max(0, (float) $order->nominal_dibayar - (float) $order->total_harga),
+                'kembalian'          => $metodePembayaran === 'qris'
+                    ? 0.0
+                    : max(0.0, (float) $order->nominal_dibayar - (float) $order->total_harga),
                 'items'              => $details,
                 'waktu_transaksi'    => \Carbon\Carbon::parse($order->created_at)->format('d/m/Y H:i:s'),
             ];

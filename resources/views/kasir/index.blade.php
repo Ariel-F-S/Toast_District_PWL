@@ -228,6 +228,44 @@
         box-shadow: 0 0 0 .2rem rgba(155, 128, 107, .15);
     }
 
+    .payment-toggle-group {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+
+    .payment-option-btn {
+        border: 1px solid #d9cec1;
+        background: #fffdf9;
+        color: #49372b;
+        border-radius: 12px;
+        padding: 9px 12px;
+        font-size: 13px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        cursor: pointer;
+        transition: .2s;
+    }
+
+    .payment-option-btn.active {
+        background: #594333;
+        color: #fff;
+        border-color: #594333;
+    }
+
+    .qris-note-card {
+        background: #f8f3ec;
+        border: 1px dashed #c9b7a4;
+        border-radius: 14px;
+        padding: 11px 13px;
+        margin: 10px 0 16px;
+        font-size: 12.5px;
+        color: #49372b;
+    }
+
     .change-card {
         background: #f3ece2;
         border: 1px solid #e4d8c8;
@@ -271,7 +309,7 @@
                 <p class="kasir-subtitle mb-2">TOAST.DISTRICT POINT OF SALE</p>
                 <h1 class="kasir-heading mb-1">KASIR OFFLINE</h1>
                 <p class="text-muted mb-0">
-                    Kelola pesanan di tempat, hitung kembalian tunai, dan perbarui stok secara otomatis.
+                    Kelola pesanan di tempat, pilih metode bayar tunai atau QRIS, dan perbarui stok otomatis.
                 </p>
             </div>
             <div class="d-flex flex-wrap gap-2">
@@ -373,8 +411,11 @@
 
                                             @if($isAvailable)
                                                 <button type="button"
-                                                    class="btn-pos-add"
-                                                    onclick="addItem({{ $menu->id }}, @js($menu->nama_menu), {{ (float) $menu->harga }}, {{ (int) $menu->stok }})">
+                                                    class="btn-pos-add btn-add-menu"
+                                                    data-id="{{ $menu->id }}"
+                                                    data-name="{{ $menu->nama_menu }}"
+                                                    data-price="{{ (float) $menu->harga }}"
+                                                    data-stock="{{ (int) $menu->stok }}">
                                                     <i class="bi bi-plus-circle me-1"></i> Tambah
                                                 </button>
                                             @else
@@ -399,12 +440,11 @@
                 </div>
             </div>
 
-            {{-- KOLOM KANAN: KERANJANG & PEMBAYARAN TUNAI --}}
+            {{-- KOLOM KANAN: KERANJANG & PEMBAYARAN --}}
             <div class="col-lg-4">
                 <div class="kasir-panel">
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <h4 class="fw-bold mb-0" style="color:#3c2d24;">Keranjang Pesanan</h4>
-                        <span class="badge rounded-pill" style="background:#f5e3d6;color:#9a5738;">Tunai / Offline</span>
                     </div>
                     <p class="text-muted small mb-3">
                         Kasir: <strong>{{ auth()->user()->name ?? 'Kasir' }}</strong>
@@ -412,6 +452,8 @@
 
                     <form action="{{ route('kasir.store') }}" method="POST" id="kasirForm">
                         @csrf
+                        @php $initialPaymentMethod = old('metode_pembayaran', 'cash'); @endphp
+                        <input type="hidden" id="metode_pembayaran" name="metode_pembayaran" value="{{ $initialPaymentMethod }}">
 
                         <div class="mb-3">
                             <label for="nama_pemesan" class="form-label fw-semibold small" style="color:#49372b;">
@@ -443,29 +485,61 @@
 
                         <div id="cartHiddenInputs"></div>
 
-                        <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
                             <span class="fw-bold" style="color:#49372b;">Total Tagihan</span>
                             <span id="posTotalText" class="fs-5 fw-bold" style="color:#30251f;">Rp0</span>
                         </div>
 
-                        <div class="mb-2">
-                            <label for="nominal_dibayar" class="form-label fw-semibold small" style="color:#49372b;">
-                                Uang Tunai Diterima (Rp)
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small d-block" style="color:#49372b;">
+                                Metode Pembayaran
                             </label>
-                            <input type="number"
-                                id="nominal_dibayar"
-                                name="nominal_dibayar"
-                                class="form-control form-control-toast"
-                                min="0"
-                                step="500"
-                                value="{{ old('nominal_dibayar', 0) }}"
-                                oninput="recalculateCart()"
-                                required>
+                            <div class="payment-toggle-group" role="group" aria-label="Metode Pembayaran">
+                                <button type="button"
+                                    class="payment-option-btn {{ $initialPaymentMethod === 'cash' ? 'active' : '' }}"
+                                    data-payment="cash"
+                                    onclick="setPaymentMethod('cash')">
+                                    <i class="bi bi-cash-stack"></i> Tunai (Cash)
+                                </button>
+                                <button type="button"
+                                    class="payment-option-btn {{ $initialPaymentMethod === 'qris' ? 'active' : '' }}"
+                                    data-payment="qris"
+                                    onclick="setPaymentMethod('qris')">
+                                    <i class="bi bi-qr-code-scan"></i> QRIS
+                                </button>
+                            </div>
                         </div>
 
-                        <div class="change-card">
-                            <span class="fw-semibold small" style="color:#49372b;">Kembalian</span>
-                            <span id="posKembalianText" class="fw-bold fs-6" style="color:#596342;">Rp0</span>
+                        {{-- BLOK PEMBAYARAN TUNAI --}}
+                        <div id="cashPaymentSection">
+                            <div class="mb-2">
+                                <label for="nominal_dibayar" class="form-label fw-semibold small" style="color:#49372b;">
+                                    Uang Tunai Diterima (Rp)
+                                </label>
+                                <input type="number"
+                                    id="nominal_dibayar"
+                                    name="nominal_dibayar"
+                                    class="form-control form-control-toast"
+                                    min="0"
+                                    step="500"
+                                    value="{{ old('nominal_dibayar', 0) }}"
+                                    required>
+                            </div>
+
+                            <div class="change-card">
+                                <span class="fw-semibold small" style="color:#49372b;">Kembalian</span>
+                                <span id="posKembalianText" class="fw-bold fs-6" style="color:#596342;">Rp0</span>
+                            </div>
+                        </div>
+
+                        {{-- BLOK PEMBAYARAN QRIS --}}
+                        <div id="qrisPaymentSection" class="qris-note-card" style="display:none;">
+                            <div class="fw-bold mb-1">
+                                <i class="bi bi-qr-code me-1"></i> Pembayaran QRIS Outlet
+                            </div>
+                            <div>
+                                Pastikan nominal <strong>Total Tagihan</strong> sudah sesuai di QRIS outlet sebelum simpan transaksi.
+                            </div>
                         </div>
 
                         <div class="mb-3">
@@ -496,6 +570,44 @@
     let activeCategory = 'all';
 
     const formatIdr = (amount) => 'Rp' + Math.max(0, Math.round(amount)).toLocaleString('id-ID');
+
+    function getCartTotal() {
+        return Object.values(cart).reduce((acc, item) => acc + (item.price * item.qty), 0);
+    }
+
+    function getPaymentMethod() {
+        return document.getElementById('metode_pembayaran').value || 'cash';
+    }
+
+    function setPaymentMethod(method) {
+        const normalized = method === 'qris' ? 'qris' : 'cash';
+        const methodInput = document.getElementById('metode_pembayaran');
+        const cashSection = document.getElementById('cashPaymentSection');
+        const qrisSection = document.getElementById('qrisPaymentSection');
+        const nominalEl = document.getElementById('nominal_dibayar');
+
+        methodInput.value = normalized;
+
+        document.querySelectorAll('.payment-option-btn').forEach((btn) => {
+            btn.classList.toggle('active', btn.dataset.payment === normalized);
+        });
+
+        if (normalized === 'qris') {
+            cashSection.style.display = 'none';
+            qrisSection.style.display = 'block';
+            nominalEl.required = false;
+            nominalEl.value = String(Math.round(getCartTotal()));
+        } else {
+            cashSection.style.display = 'block';
+            qrisSection.style.display = 'none';
+            nominalEl.required = true;
+            if (nominalEl.value === '') {
+                nominalEl.value = '0';
+            }
+        }
+
+        recalculateCart();
+    }
 
     function applyMenuFilter() {
         const keyword = document.getElementById('posSearch').value.trim().toLowerCase();
@@ -535,6 +647,16 @@
         }
         renderCart();
     }
+
+    document.querySelectorAll('.btn-add-menu').forEach((btn) => {
+        btn.addEventListener('click', function () {
+            const id = Number(this.dataset.id);
+            const name = this.dataset.name;
+            const price = parseFloat(this.dataset.price) || 0;
+            const maxStock = parseInt(this.dataset.stock, 10) || 0;
+            addItem(id, name, price, maxStock);
+        });
+    });
 
     function updateQty(id, delta) {
         if (!cart[id]) return;
@@ -594,12 +716,20 @@
 
     function recalculateCart() {
         const list = Object.values(cart);
-        const total = list.reduce((acc, item) => acc + (item.price * item.qty), 0);
-        const paid = parseFloat(document.getElementById('nominal_dibayar').value) || 0;
+        const total = getCartTotal();
+        const method = getPaymentMethod();
+        const nominalEl = document.getElementById('nominal_dibayar');
 
         document.getElementById('posTotalText').textContent = formatIdr(total);
 
+        if (method === 'qris') {
+            document.getElementById('posSubmitBtn').disabled = !(list.length > 0 && total > 0);
+            return;
+        }
+
+        const paid = parseFloat(nominalEl.value) || 0;
         const changeEl = document.getElementById('posKembalianText');
+
         if (paid < total) {
             changeEl.textContent = 'Kurang ' + formatIdr(total - paid);
             changeEl.style.color = '#b02a37';
@@ -611,7 +741,38 @@
         document.getElementById('posSubmitBtn').disabled = !(list.length > 0 && total > 0 && paid >= total);
     }
 
-    recalculateCart();
+    const nominalInput = document.getElementById('nominal_dibayar');
+
+    nominalInput.addEventListener('focus', function () {
+        if (this.value === '0' || Number(this.value) === 0) {
+            this.value = '';
+            recalculateCart();
+        }
+    });
+
+    nominalInput.addEventListener('input', function () {
+        if (this.value.length > 1 && this.value.startsWith('0') && !this.value.startsWith('0.')) {
+            this.value = this.value.replace(/^0+/, '');
+        }
+        recalculateCart();
+    });
+
+    nominalInput.addEventListener('blur', function () {
+        if (this.value.trim() === '') {
+            this.value = '0';
+        }
+        recalculateCart();
+    });
+
+    document.getElementById('kasirForm').addEventListener('submit', function () {
+        if (getPaymentMethod() === 'qris') {
+            nominalInput.value = String(Math.round(getCartTotal()));
+        } else if (nominalInput.value.trim() === '') {
+            nominalInput.value = '0';
+        }
+    });
+
+    setPaymentMethod(getPaymentMethod());
 </script>
 
 @endsection

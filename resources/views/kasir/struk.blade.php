@@ -4,6 +4,12 @@
 
 @section('content')
 
+@php
+    $paymentMethod = strtolower($struk['metode_pembayaran'] ?? 'cash');
+    $isQris = $paymentMethod === 'qris';
+    $paymentLabel = $isQris ? 'QRIS' : 'Tunai (Cash)';
+@endphp
+
 <style>
     .struk-page {
         background: #f8f5ef;
@@ -56,7 +62,7 @@
         <div class="struk-paper">
             <div class="text-center">
                 <span class="text-uppercase fw-bold" style="letter-spacing:2.5px;font-size:11px;color:#8b7565;">
-                    STRUK PEMBAYARAN TUNAI
+                    {{ $isQris ? 'STRUK PEMBAYARAN QRIS' : 'STRUK PEMBAYARAN TUNAI' }}
                 </span>
                 <h3 class="fw-bold mt-1 mb-0" style="color:#30251f;letter-spacing:1px;">
                     TOAST.DISTRICT
@@ -78,9 +84,13 @@
                 <span class="text-muted">Pembeli</span>
                 <span style="color:#3c2d24;">{{ $struk['nama_pemesan'] }}</span>
             </div>
-            <div class="d-flex justify-content-between small">
+            <div class="d-flex justify-content-between small mb-1">
                 <span class="text-muted">Layanan</span>
                 <span style="color:#3c2d24;">{{ $struk['metode_pengambilan'] === 'dine_in' ? 'Dine-In' : 'Take-Away' }}</span>
+            </div>
+            <div class="d-flex justify-content-between small">
+                <span class="text-muted">Pembayaran</span>
+                <strong style="color:#3c2d24;">{{ $paymentLabel }}</strong>
             </div>
 
             <div class="struk-dash"></div>
@@ -107,14 +117,22 @@
                 <span>TOTAL</span>
                 <span>Rp{{ number_format($struk['total_harga'], 0, ',', '.') }}</span>
             </div>
-            <div class="d-flex justify-content-between small text-muted mb-1">
-                <span>TUNAI</span>
-                <span>Rp{{ number_format($struk['nominal_dibayar'], 0, ',', '.') }}</span>
-            </div>
-            <div class="d-flex justify-content-between fw-bold fs-6" style="color:#76543c;">
-                <span>KEMBALIAN</span>
-                <span>Rp{{ number_format($struk['kembalian'], 0, ',', '.') }}</span>
-            </div>
+
+            @if($isQris)
+                <div class="d-flex justify-content-between small text-muted mb-1">
+                    <span>QRIS</span>
+                    <span>Rp{{ number_format($struk['nominal_dibayar'], 0, ',', '.') }}</span>
+                </div>
+            @else
+                <div class="d-flex justify-content-between small text-muted mb-1">
+                    <span>TUNAI</span>
+                    <span>Rp{{ number_format($struk['nominal_dibayar'], 0, ',', '.') }}</span>
+                </div>
+                <div class="d-flex justify-content-between fw-bold fs-6" style="color:#76543c;">
+                    <span>KEMBALIAN</span>
+                    <span>Rp{{ number_format($struk['kembalian'], 0, ',', '.') }}</span>
+                </div>
+            @endif
 
             <div class="struk-dash"></div>
 

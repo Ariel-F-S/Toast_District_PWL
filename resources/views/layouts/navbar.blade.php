@@ -53,6 +53,12 @@
                             <a class="nav-link {{ request()->is('menu*') ? 'active' : '' }}" href="{{ url('/menu') }}">Our Menu</a>
                         </li>
                         <li class="nav-item">
+                            <a class="nav-link {{ request()->is('pelanggan/order*') ? 'active' : '' }}" href="{{ route('pelanggan.order') }}">Pesan Mandiri</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->is('pelanggan/pesanan*') ? 'active' : '' }}" href="{{ route('pelanggan.pesanan') }}">Pesanan Saya</a>
+                        </li>
+                        <li class="nav-item">
                             <a class="nav-link {{ request()->is('sponsorship*') ? 'active' : '' }}" href="{{ url('/sponsorship') }}">Sponsorship</a>
                         </li>
                     @endif
@@ -76,12 +82,12 @@
                     <a href="{{ url('/login') }}" class="btn btn-toast-outline">
                         Login/Register
                     </a>
-               @endguest
+                @endguest
 
                 @auth
                     <div class="dropdown">
                         <button class="btn btn-toast dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="bi bi-person-circle me-1"></i> {{ Auth::user()->nama ?? 'Akun' }}
+                            <i class="bi bi-person-circle me-1"></i> {{ Auth::user()->nama ?? Auth::user()->name ?? 'Akun' }}
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm" style="background-color: #fffdf9; border-radius: 14px; min-width: 210px;">
                             <li class="px-3 py-2">
@@ -90,6 +96,13 @@
                                     {{ Auth::user()->role }}
                                 </span>
                             </li>
+                            @if (!in_array(Auth::user()->role, ['owner', 'kasir'], true))
+                                <li>
+                                    <a class="dropdown-item py-2" href="{{ route('pelanggan.pesanan') }}">
+                                        <i class="bi bi-receipt me-2"></i>Pesanan Saya
+                                    </a>
+                                </li>
+                            @endif
                             <li><hr class="dropdown-divider"></li>
                             <li>
                                 <form action="{{ url('/logout') }}" method="POST">
