@@ -213,6 +213,25 @@
         color: #fff;
     }
 
+    .qty-input-pos {
+        width: 52px;
+        height: 28px;
+        border-radius: 8px;
+        border: 1px solid #cbbba8;
+        background: #ffffff;
+        color: #30251f;
+        font-size: 13px;
+        font-weight: 700;
+        text-align: center;
+        padding: 0 4px;
+    }
+
+    .qty-input-pos:focus {
+        outline: none;
+        border-color: #594333;
+        box-shadow: 0 0 0 .15rem rgba(89, 67, 51, .15);
+    }
+
     .form-control-toast,
     .form-select-toast {
         border: 1px solid #e0d5c8;
@@ -672,6 +691,28 @@
         renderCart();
     }
 
+    function setManualQty(id, rawValue) {
+        if (!cart[id]) return;
+
+        const item = cart[id];
+        if (rawValue === '') return;
+
+        const parsed = parseInt(rawValue, 10);
+        if (Number.isNaN(parsed) || parsed < 1) {
+            delete cart[id];
+            renderCart();
+            return;
+        }
+
+        if (parsed > item.maxStock) {
+            alert('Stok "' + item.name + '" hanya tersisa ' + item.maxStock + '.');
+            item.qty = item.maxStock;
+        } else {
+            item.qty = parsed;
+        }
+        renderCart();
+    }
+
     function renderCart() {
         const container = document.getElementById('cartContainer');
         const hiddenInputs = document.getElementById('cartHiddenInputs');
@@ -698,7 +739,14 @@
                     </div>
                     <div class="d-flex align-items-center gap-1">
                         <button type="button" class="qty-btn" onclick="updateQty(${item.id}, -1)">-</button>
-                        <span class="px-2 fw-bold small">${item.qty}</span>
+                        <input type="number"
+                            class="qty-input-pos"
+                            min="1"
+                            max="${item.maxStock}"
+                            value="${item.qty}"
+                            aria-label="Jumlah ${item.name}"
+                            onchange="setManualQty(${item.id}, this.value)"
+                            onkeydown="if (event.key === 'Enter') { event.preventDefault(); setManualQty(${item.id}, this.value); }">
                         <button type="button" class="qty-btn" onclick="updateQty(${item.id}, 1)">+</button>
                     </div>
                 </div>
@@ -723,6 +771,7 @@
         document.getElementById('posTotalText').textContent = formatIdr(total);
 
         if (method === 'qris') {
+            nominalEl.value = String(Math.round(total));
             document.getElementById('posSubmitBtn').disabled = !(list.length > 0 && total > 0);
             return;
         }

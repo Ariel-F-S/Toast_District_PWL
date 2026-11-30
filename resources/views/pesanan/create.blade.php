@@ -133,6 +133,25 @@
         color: #fff;
     }
 
+    .qty-manual-input {
+        width: 52px;
+        height: 28px;
+        border-radius: 8px;
+        border: 1px solid #cbbba8;
+        background: #ffffff;
+        color: #30251f;
+        font-size: 13px;
+        font-weight: 700;
+        text-align: center;
+        padding: 0 4px;
+    }
+
+    .qty-manual-input:focus {
+        outline: none;
+        border-color: #594333;
+        box-shadow: 0 0 0 2px rgba(89, 67, 51, 0.14);
+    }
+
     .qris-generator-box {
         background: #f8f3ec;
         border: 1px dashed #cbbba8;
@@ -214,7 +233,6 @@
         cursor: not-allowed;
     }
 
-    /* Overlay Animasi Checklist Pembayaran Berhasil */
     .payment-success-overlay {
         position: fixed;
         inset: 0;
@@ -436,7 +454,6 @@
                             <span id="clientTotalText" class="fs-5 fw-bold" style="color:#30251f;">Rp0</span>
                         </div>
 
-                        {{-- BLOK QRIS OTOMATIS --}}
                         <div id="clientQrisBox" class="qris-generator-box">
                             <div class="small fw-bold text-uppercase" style="color:#8b7565;letter-spacing:1.2px;">
                                 QRIS TOAST.DISTRICT
@@ -482,7 +499,6 @@
     </div>
 </section>
 
-{{-- OVERLAY ANIMASI CHECKLIST SAAT PEMBAYARAN BERHASIL --}}
 <div id="paymentSuccessOverlay" class="payment-success-overlay" aria-live="polite">
     <div class="payment-success-card">
         <div class="check-circle-anim">
@@ -561,7 +577,6 @@
         }
     }
 
-    // Hook ini yang nantinya dipanggil otomatis saat callback/status Midtrans menyatakan pembayaran sukses
     function onQrisPaymentSuccess() {
         const total = getClientTotal();
         const form = document.getElementById('clientOrderForm');
@@ -604,6 +619,28 @@
         renderClientCart();
     }
 
+    function setManualClientQty(id, rawValue) {
+        if (!clientCart[id]) return;
+
+        const item = clientCart[id];
+        if (rawValue === '') return;
+
+        const parsed = parseInt(rawValue, 10);
+        if (Number.isNaN(parsed) || parsed < 1) {
+            delete clientCart[id];
+            renderClientCart();
+            return;
+        }
+
+        if (parsed > item.maxStock) {
+            alert('Stok "' + item.name + '" hanya tersisa ' + item.maxStock + '.');
+            item.qty = item.maxStock;
+        } else {
+            item.qty = parsed;
+        }
+        renderClientCart();
+    }
+
     function renderClientCart() {
         const box = document.getElementById('clientCartBox');
         const hidden = document.getElementById('clientCartHiddenInputs');
@@ -635,7 +672,14 @@
                     </div>
                     <div class="d-flex align-items-center gap-1">
                         <button type="button" class="qty-mini-btn" onclick="updateClientQty(${item.id}, -1)">-</button>
-                        <span class="px-2 fw-bold small">${item.qty}</span>
+                        <input type="number"
+                            class="qty-manual-input"
+                            min="1"
+                            max="${item.maxStock}"
+                            value="${item.qty}"
+                            aria-label="Jumlah ${item.name}"
+                            onchange="setManualClientQty(${item.id}, this.value)"
+                            onkeydown="if (event.key === 'Enter') { event.preventDefault(); setManualClientQty(${item.id}, this.value); }">
                         <button type="button" class="qty-mini-btn" onclick="updateClientQty(${item.id}, 1)">+</button>
                     </div>
                 </div>

@@ -61,7 +61,7 @@ Route::get('/dashboard', function () {
     ));
 })->middleware(['auth', 'role:owner'])->name('dashboard');
 
-Route::middleware(['auth', 'role:kasir,owner'])->prefix('kasir')->group(function () {
+Route::middleware(['auth', 'role:kasir'])->prefix('kasir')->group(function () {
     Route::get('/', [KasirController::class, 'index'])->name('kasir.index');
     Route::post('/transaksi', [KasirController::class, 'store'])->name('kasir.store');
     Route::get('/struk/{order}', [KasirController::class, 'struk'])->name('kasir.struk');
@@ -78,7 +78,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/pesan', [PesananController::class, 'store'])->name('pesanan.store');
 });
 
-Route::middleware(['auth', 'role:kasir,owner'])->group(function () {
+Route::middleware(['auth', 'role:kasir'])->group(function () {
     Route::get('/pesanan', [PesananController::class, 'index'])->name('pesanan.index');
     Route::patch('/pesanan/{order}/status', [PesananController::class, 'updateStatus'])->name('pesanan.updateStatus');
 });

@@ -27,9 +27,6 @@
                             <a class="nav-link {{ request()->is('owner/menus*') ? 'active' : '' }}" href="{{ url('/owner/menus') }}">Kelola Menu</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link {{ request()->is('pesanan*') ? 'active' : '' }}" href="{{ url('/pesanan') }}">Pesanan</a>
-                        </li>
-                        <li class="nav-item">
                             <a class="nav-link {{ request()->is('owner/laporan*') ? 'active' : '' }}" href="{{ url('/owner/laporan') }}">Laporan</a>
                         </li>
 
@@ -105,7 +102,7 @@
                             @endif
                             <li><hr class="dropdown-divider"></li>
                             <li>
-                                <form action="{{ url('/logout') }}" method="POST">
+                                <form action="{{ route('logout') }}" method="POST">
                                     @csrf
                                     <button type="submit" class="dropdown-item py-2 text-danger">
                                         <i class="bi bi-box-arrow-right me-2"></i>Logout
