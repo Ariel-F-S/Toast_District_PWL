@@ -464,7 +464,7 @@
                                 Metode Pembayaran
                             </label>
                             <div class="p-2 px-3 rounded-3 border bg-light small fw-bold" style="color:#3c2d24;border-color:#e0d5c8 !important;">
-                                <i class="bi bi-qr-code-scan me-1"></i> QRIS (Otomatis Nominal)
+                                <i class="bi bi-qr-code-scan me-1"></i> QRIS
                             </div>
                         </div>
 
