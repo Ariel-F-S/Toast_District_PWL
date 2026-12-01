@@ -379,7 +379,7 @@
                                 <span class="input-group-text bg-white border-end-0 rounded-start-pill ps-3" style="border-color:#e0d5c8;">
                                     <i class="bi bi-search text-muted"></i>
                                 </span>
-                                <input type="text" id="posSearch" class="form-control kasir-search border-start-0" placeholder="Cari menu toast atau minuman...">
+                                <input type="text" id="posSearch" class="form-control kasir-search border-start-0" placeholder="Cari menu toast atau minuman..." autocomplete="off">
                             </div>
                         </div>
                     </div>
@@ -462,17 +462,20 @@
             {{-- KOLOM KANAN: KERANJANG & PEMBAYARAN --}}
             <div class="col-lg-4">
                 <div class="kasir-panel">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
                         <h4 class="fw-bold mb-0" style="color:#3c2d24;">Keranjang Pesanan</h4>
+                        <button type="button" id="btnRefreshPos" class="btn btn-sm btn-toast-outline px-3 py-1" title="Refresh untuk pesanan baru atau dibatalkan">
+                            <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+                        </button>
                     </div>
                     <p class="text-muted small mb-3">
-                        Kasir: <strong>{{ auth()->user()->name ?? 'Kasir' }}</strong>
+                        Kasir: <strong>{{ auth()->user()->nama ?? auth()->user()->name ?? 'Kasir' }}</strong>
                     </p>
 
-                    <form action="{{ route('kasir.store') }}" method="POST" id="kasirForm">
+                    <form action="{{ route('kasir.store') }}" method="POST" id="kasirForm" autocomplete="off">
                         @csrf
-                        @php $initialPaymentMethod = old('metode_pembayaran', 'cash'); @endphp
-                        <input type="hidden" id="metode_pembayaran" name="metode_pembayaran" value="{{ $initialPaymentMethod }}">
+                        @php $initialPaymentMethod = $errors->any() ? old('metode_pembayaran', 'cash') : 'cash'; @endphp
+                        <input type="hidden" id="metode_pembayaran" name="metode_pembayaran" value="{{ $initialPaymentMethod }}" autocomplete="off">
 
                         <div class="mb-3">
                             <label for="nama_pemesan" class="form-label fw-semibold small" style="color:#49372b;">
@@ -482,17 +485,18 @@
                                 id="nama_pemesan"
                                 name="nama_pemesan"
                                 class="form-control form-control-toast"
-                                value="{{ old('nama_pemesan') }}"
-                                placeholder="Contoh: Pelanggan Walk-in">
+                                value="{{ $errors->any() ? old('nama_pemesan') : '' }}"
+                                placeholder="Contoh: Pelanggan Walk-in"
+                                autocomplete="off">
                         </div>
 
                         <div class="mb-3">
                             <label for="metode_pengambilan" class="form-label fw-semibold small" style="color:#49372b;">
                                 Jenis Layanan di Tempat
                             </label>
-                            <select id="metode_pengambilan" name="metode_pengambilan" class="form-select form-select-toast" required>
-                                <option value="dine_in" {{ old('metode_pengambilan') === 'dine_in' ? 'selected' : '' }}>Dine-In (Makan di Tempat)</option>
-                                <option value="pick_up" {{ old('metode_pengambilan') === 'pick_up' ? 'selected' : '' }}>Take-Away / Pick-Up</option>
+                            <select id="metode_pengambilan" name="metode_pengambilan" class="form-select form-select-toast" autocomplete="off" required>
+                                <option value="dine_in" {{ (!$errors->any() || old('metode_pengambilan') === 'dine_in') ? 'selected' : '' }}>Dine-In (Makan di Tempat)</option>
+                                <option value="pick_up" {{ ($errors->any() && old('metode_pengambilan') === 'pick_up') ? 'selected' : '' }}>Take-Away / Pick-Up</option>
                             </select>
                         </div>
 
@@ -540,8 +544,9 @@
                                     name="nominal_dibayar"
                                     class="form-control form-control-toast"
                                     min="0"
-                                    step="500"
-                                    value="{{ old('nominal_dibayar', 0) }}"
+                                    step="1"
+                                    value="{{ $errors->any() ? old('nominal_dibayar', 0) : 0 }}"
+                                    autocomplete="off"
                                     required>
                             </div>
 
@@ -569,8 +574,9 @@
                                 id="catatan_khusus"
                                 name="catatan_khusus"
                                 class="form-control form-control-toast"
-                                value="{{ old('catatan_khusus') }}"
-                                placeholder="Contoh: extra saus, tidak pedas">
+                                value="{{ $errors->any() ? old('catatan_khusus') : '' }}"
+                                placeholder="Contoh: extra saus, tidak pedas"
+                                autocomplete="off">
                         </div>
 
                         <button type="submit" id="posSubmitBtn" class="btn-checkout-toast" disabled>
@@ -587,8 +593,19 @@
 <script>
     const cart = {};
     let activeCategory = 'all';
+    const hasValidationErrors = @json($errors->any());
+    const kasirIndexUrl = @json(route('kasir.index'));
 
     const formatIdr = (amount) => 'Rp' + Math.max(0, Math.round(amount)).toLocaleString('id-ID');
+
+    function escapeHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
 
     function getCartTotal() {
         return Object.values(cart).reduce((acc, item) => acc + (item.price * item.qty), 0);
@@ -599,6 +616,7 @@
     }
 
     function setPaymentMethod(method) {
+        const previousMethod = getPaymentMethod();
         const normalized = method === 'qris' ? 'qris' : 'cash';
         const methodInput = document.getElementById('metode_pembayaran');
         const cashSection = document.getElementById('cashPaymentSection');
@@ -620,7 +638,7 @@
             cashSection.style.display = 'block';
             qrisSection.style.display = 'none';
             nominalEl.required = true;
-            if (nominalEl.value === '') {
+            if (previousMethod === 'qris' || nominalEl.value.trim() === '') {
                 nominalEl.value = '0';
             }
         }
@@ -643,7 +661,33 @@
         document.getElementById('posEmptySearch').style.display = shown === 0 ? 'block' : 'none';
     }
 
+    function resetKasirForm() {
+        Object.keys(cart).forEach((key) => {
+            delete cart[key];
+        });
+
+        document.getElementById('nama_pemesan').value = '';
+        document.getElementById('metode_pengambilan').value = 'dine_in';
+        document.getElementById('catatan_khusus').value = '';
+        document.getElementById('posSearch').value = '';
+
+        activeCategory = 'all';
+        document.querySelectorAll('.kasir-filter-btn').forEach((btn) => {
+            btn.classList.toggle('active', btn.dataset.filter === 'all');
+        });
+        applyMenuFilter();
+
+        document.getElementById('nominal_dibayar').value = '0';
+        setPaymentMethod('cash');
+        renderCart();
+    }
+
     document.getElementById('posSearch').addEventListener('input', applyMenuFilter);
+
+    document.getElementById('btnRefreshPos').addEventListener('click', function () {
+        resetKasirForm();
+        window.location.href = kasirIndexUrl;
+    });
 
     document.querySelectorAll('.kasir-filter-btn').forEach((btn) => {
         btn.addEventListener('click', function () {
@@ -682,6 +726,9 @@
         const nextQty = cart[id].qty + delta;
         if (nextQty <= 0) {
             delete cart[id];
+            if (Object.keys(cart).length === 0 && getPaymentMethod() === 'cash') {
+                document.getElementById('nominal_dibayar').value = '0';
+            }
         } else if (nextQty > cart[id].maxStock) {
             alert('Stok "' + cart[id].name + '" hanya tersisa ' + cart[id].maxStock + '.');
             return;
@@ -695,11 +742,17 @@
         if (!cart[id]) return;
 
         const item = cart[id];
-        if (rawValue === '') return;
+        if (String(rawValue).trim() === '') {
+            renderCart();
+            return;
+        }
 
         const parsed = parseInt(rawValue, 10);
         if (Number.isNaN(parsed) || parsed < 1) {
             delete cart[id];
+            if (Object.keys(cart).length === 0 && getPaymentMethod() === 'cash') {
+                document.getElementById('nominal_dibayar').value = '0';
+            }
             renderCart();
             return;
         }
@@ -729,10 +782,11 @@
         let rowsHtml = '';
         list.forEach((item, idx) => {
             const subtotal = item.price * item.qty;
+            const safeName = escapeHtml(item.name);
             rowsHtml += `
                 <div class="cart-row">
                     <div>
-                        <div class="fw-bold small" style="color:#3c2d24;">${item.name}</div>
+                        <div class="fw-bold small" style="color:#3c2d24;">${safeName}</div>
                         <div class="text-muted" style="font-size:12px;">
                             ${formatIdr(item.price)} x ${item.qty} = <strong style="color:#76543c;">${formatIdr(subtotal)}</strong>
                         </div>
@@ -744,7 +798,7 @@
                             min="1"
                             max="${item.maxStock}"
                             value="${item.qty}"
-                            aria-label="Jumlah ${item.name}"
+                            aria-label="Jumlah ${safeName}"
                             onchange="setManualQty(${item.id}, this.value)"
                             onkeydown="if (event.key === 'Enter') { event.preventDefault(); setManualQty(${item.id}, this.value); }">
                         <button type="button" class="qty-btn" onclick="updateQty(${item.id}, 1)">+</button>
@@ -776,7 +830,7 @@
             return;
         }
 
-        const paid = parseFloat(nominalEl.value) || 0;
+        const paid = Math.max(0, parseFloat(nominalEl.value) || 0);
         const changeEl = document.getElementById('posKembalianText');
 
         if (paid < total) {
@@ -814,14 +868,38 @@
     });
 
     document.getElementById('kasirForm').addEventListener('submit', function () {
+        const submitBtn = document.getElementById('posSubmitBtn');
         if (getPaymentMethod() === 'qris') {
             nominalInput.value = String(Math.round(getCartTotal()));
         } else if (nominalInput.value.trim() === '') {
             nominalInput.value = '0';
         }
+        setTimeout(() => {
+            submitBtn.disabled = true;
+        }, 0);
     });
 
-    setPaymentMethod(getPaymentMethod());
+    window.addEventListener('pageshow', function (event) {
+        const navEntries = performance.getEntriesByType ? performance.getEntriesByType('navigation') : [];
+        const isBackForward = navEntries.length > 0 && navEntries[0].type === 'back_forward';
+
+        if (event.persisted || isBackForward) {
+            resetKasirForm();
+            window.location.replace(kasirIndexUrl);
+            return;
+        }
+
+        if (!hasValidationErrors) {
+            resetKasirForm();
+        }
+    });
+
+    if (hasValidationErrors) {
+        setPaymentMethod(getPaymentMethod());
+        recalculateCart();
+    } else {
+        resetKasirForm();
+    }
 </script>
 
 @endsection
