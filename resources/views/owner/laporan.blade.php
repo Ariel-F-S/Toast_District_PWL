@@ -61,7 +61,7 @@
                 </p>
             </div>
             <div class="no-print">
-                <button type="button" onclick="window.print()" class="btn btn-toast">
+                <button type="button" onclick="window.print" class="btn btn-toast">
                     <i class="bi bi-printer me-1"></i> Cetak Laporan
                 </button>
             </div>
@@ -95,19 +95,19 @@
         <div class="row g-3 mb-4">
             <div class="col-6 col-lg-3">
                 <div class="report-card h-100">
-                    <div class="stat-label">Pendapatan Lunas</div>
+                    <div class="stat-label">Pendapatan </div>
                     <div class="stat-value">Rp{{ number_format($totalPendapatan, 0, ',', '.') }}</div>
                 </div>
             </div>
             <div class="col-6 col-lg-3">
                 <div class="report-card h-100">
-                    <div class="stat-label">Tunai (Lunas)</div>
+                    <div class="stat-label">Tunai </div>
                     <div class="stat-value">Rp{{ number_format($pendapatanTunai, 0, ',', '.') }}</div>
                 </div>
             </div>
             <div class="col-6 col-lg-3">
                 <div class="report-card h-100">
-                    <div class="stat-label">QRIS (Lunas)</div>
+                    <div class="stat-label">QRIS </div>
                     <div class="stat-value">Rp{{ number_format($pendapatanQris, 0, ',', '.') }}</div>
                 </div>
             </div>
