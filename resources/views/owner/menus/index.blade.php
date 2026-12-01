@@ -37,12 +37,12 @@
     <!-- Filter & Pencarian -->
     <div class="card border-0 shadow-sm rounded-4 mb-4" style="background-color: #FFFDF9; border: 1px solid #E3D6C5 !important;">
         <div class="card-body p-3">
-            <form action="{{ route('owner.menus.index') }}" method="GET" class="row g-2 align-items-center">
+            <form id="ownerMenuFilterForm" action="{{ route('owner.menus.index') }}" method="GET" class="row g-2 align-items-center">
                 <div class="col-md-5">
-                    <input type="text" name="search" value="{{ request('search') }}" class="form-control rounded-3" placeholder="Cari nama menu toast...">
+                    <input type="text" id="ownerMenuSearchInput" name="search" value="{{ request('search') }}" class="form-control rounded-3" placeholder="Cari nama menu toast..." autocomplete="off">
                 </div>
                 <div class="col-md-4">
-                    <select name="kategori" class="form-select rounded-3">
+                    <select id="ownerMenuCategorySelect" name="kategori" class="form-select rounded-3">
                         <option value="all">Semua Kategori</option>
                         <option value="manis" {{ request('kategori') === 'manis' ? 'selected' : '' }}>Sweet Toast (Manis)</option>
                         <option value="asin" {{ request('kategori') === 'asin' ? 'selected' : '' }}>Salted Toast (Asin)</option>
@@ -241,4 +241,35 @@
         </div>
     </div>
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const filterForm = document.getElementById('ownerMenuFilterForm');
+        const searchInput = document.getElementById('ownerMenuSearchInput');
+        const categorySelect = document.getElementById('ownerMenuCategorySelect');
+
+        if (!filterForm) return;
+
+        if (categorySelect) {
+            categorySelect.addEventListener('change', function () {
+                filterForm.submit();
+            });
+        }
+
+        if (searchInput) {
+            let typingTimer;
+            searchInput.addEventListener('input', function () {
+                clearTimeout(typingTimer);
+                typingTimer = setTimeout(() => {
+                    filterForm.submit();
+                }, 400);
+            });
+
+            if (searchInput.value.length > 0) {
+                searchInput.focus();
+                searchInput.setSelectionRange(searchInput.value.length, searchInput.value.length);
+            }
+        }
+    });
+</script>
 @endsection
