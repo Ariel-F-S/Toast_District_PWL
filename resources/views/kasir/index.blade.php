@@ -364,9 +364,6 @@
                 </p>
             </div>
             <div class="d-flex flex-wrap gap-2">
-                <a href="{{ url('/menu') }}" class="btn btn-toast-outline">
-                    <i class="bi bi-grid me-1"></i> Lihat Menu
-                </a>
                 @if(auth()->user()->role === 'owner')
                     <a href="{{ route('owner.menus.index') }}" class="btn btn-toast">
                         <i class="bi bi-box-seam me-1"></i> Kelola Stok
