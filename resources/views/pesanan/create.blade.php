@@ -323,7 +323,7 @@
     }
 </style>
 
-<section class="order-page">
+<section class="order-page" data-order-url="{{ route('pelanggan.order') }}">
     <div class="container">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
             <div>
@@ -413,7 +413,12 @@
 
             <div class="col-lg-4">
                 <div class="order-panel">
-                    <h4 class="fw-bold mb-3" style="color:#3c2d24;">Ringkasan Pesanan</h4>
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                        <h4 class="fw-bold mb-0" style="color:#3c2d24;">Ringkasan Pesanan</h4>
+                        <button type="button" id="btnRefreshClientOrder" class="btn btn-sm btn-toast-outline px-3 py-1" title="Reset pesanan dan perbarui stok terbaru">
+                            <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+                        </button>
+                    </div>
 
                     <form action="{{ route('pelanggan.order.store') }}" method="POST" id="clientOrderForm">
                         @csrf
@@ -521,8 +526,6 @@
                                 value="{{ old('catatan_khusus') }}"
                                 placeholder="Contoh: ambil jam 10.30, ekstra saus">
                         </div>
-
-                        
                     </form>
                 </div>
             </div>
@@ -546,6 +549,7 @@
 <script>
     const clientCart = {};
     let inlineAlertTimer = null;
+    const orderPageUrl = document.querySelector('.order-page').dataset.orderUrl;
     const formatRupiah = (val) => 'Rp' + Math.max(0, Math.round(val)).toLocaleString('id-ID');
 
     function showInlineAlert(message) {
@@ -566,6 +570,18 @@
         const alertBox = document.getElementById('clientInlineAlert');
         if (alertBox) alertBox.classList.remove('show');
         if (inlineAlertTimer) clearTimeout(inlineAlertTimer);
+    }
+
+    function resetClientOrder() {
+        Object.keys(clientCart).forEach((key) => {
+            delete clientCart[key];
+        });
+
+        hideInlineAlert();
+        document.getElementById('no_hp_pemesan').value = '';
+        document.getElementById('metode_pengambilan').value = 'pick_up';
+        document.getElementById('catatan_khusus').value = '';
+        renderClientCart();
     }
 
     function getClientTotal() {
@@ -708,13 +724,14 @@
         const box = document.getElementById('clientCartBox');
         const hidden = document.getElementById('clientCartHiddenInputs');
         const list = Object.values(clientCart);
+        const submitBtn = document.getElementById('clientSubmitBtn');
 
         hidden.innerHTML = '';
 
         if (list.length === 0) {
             box.innerHTML = '<div class="text-muted text-center py-4 small">Belum ada menu dipilih. Klik <strong>Tambah ke Pesanan</strong>.</div>';
             document.getElementById('clientTotalText').textContent = 'Rp0';
-            document.getElementById('clientSubmitBtn').disabled = true;
+            if (submitBtn) submitBtn.disabled = true;
             updateQrisGenerator(0);
             return;
         }
@@ -756,7 +773,7 @@
 
         box.innerHTML = html;
         document.getElementById('clientTotalText').textContent = formatRupiah(total);
-        document.getElementById('clientSubmitBtn').disabled = total <= 0;
+        if (submitBtn) submitBtn.disabled = total <= 0;
         updateQrisGenerator(total);
     }
 
@@ -769,6 +786,11 @@
                 parseInt(this.dataset.stock, 10) || 0
             );
         });
+    });
+
+    document.getElementById('btnRefreshClientOrder').addEventListener('click', function () {
+        resetClientOrder();
+        window.location.href = orderPageUrl;
     });
 
     document.getElementById('nama_pemesan').addEventListener('input', function () {
