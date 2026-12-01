@@ -98,6 +98,8 @@
                 @php
                     $items = $detailsByOrder[$order->id] ?? [];
                     $status = strtolower($order->status_pesanan);
+                    $rawWaktu = $order->created_at ?? $order->tanggal_transaksi ?? null;
+                    $waktuOrder = $rawWaktu ? \Carbon\Carbon::parse($rawWaktu)->timezone('Asia/Jakarta') : null;
 
                     $badgeClass = match (true) {
                         str_contains($status, 'menunggu'),
@@ -135,9 +137,17 @@
                                 <span class="text-muted">Pengambilan:</span>
                                 <span>{{ $order->metode_pengambilan === 'dine_in' ? 'Dine-In' : 'Pick-Up (Ambil Sendiri)' }}</span>
                             </div>
-                            <div class="small mb-3">
+                            <div class="small mb-1">
                                 <span class="text-muted">Pembayaran:</span>
                                 <strong>{{ strtoupper($order->jenis_pembayaran ?? 'tunai') }}</strong>
+                            </div>
+                            <div class="small mb-1">
+                                <span class="text-muted">Tanggal:</span>
+                                <strong>{{ $waktuOrder ? $waktuOrder->translatedFormat('d M Y') : '-' }}</strong>
+                            </div>
+                            <div class="small mb-3">
+                                <span class="text-muted">Waktu:</span>
+                                <strong>{{ $waktuOrder ? $waktuOrder->format('H:i') . ' WIB' : '-' }}</strong>
                             </div>
 
                             <div class="border-top border-bottom py-2 mb-3 small">

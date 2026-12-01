@@ -173,6 +173,36 @@
         cursor: not-allowed;
     }
 
+    .inline-pos-warning {
+        display: none;
+        background: #fdf2ee;
+        border: 1px solid #e7b9a8;
+        color: #9a3f26;
+        border-radius: 12px;
+        padding: 9px 12px;
+        font-size: 12.5px;
+        font-weight: 600;
+        margin-top: 12px;
+        align-items: center;
+        gap: 8px;
+        animation: fadeSlideInPos .2s ease-out;
+    }
+
+    .inline-pos-warning.show {
+        display: flex;
+    }
+
+    @keyframes fadeSlideInPos {
+        from {
+            opacity: 0;
+            transform: translateY(-4px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
     .cart-box {
         border-top: 1px solid #eee5da;
         border-bottom: 1px solid #eee5da;
@@ -319,7 +349,9 @@
     }
 </style>
 
-<section class="kasir-page">
+<section class="kasir-page"
+         data-has-errors="{{ $errors->any() ? '1' : '0' }}"
+         data-kasir-url="{{ route('kasir.index') }}">
     <div class="container">
 
         {{-- HEADER --}}
@@ -500,6 +532,12 @@
                             </select>
                         </div>
 
+                        {{-- BANNER PESAN LANGSUNG DI LAYAR --}}
+                        <div id="posInlineAlert" class="inline-pos-warning" role="alert">
+                            <i class="bi bi-exclamation-circle-fill flex-shrink-0"></i>
+                            <span id="posInlineAlertText"></span>
+                        </div>
+
                         <div class="cart-box" id="cartContainer">
                             <div class="text-muted text-center py-4 small">
                                 Keranjang masih kosong. Klik <strong>+ Tambah</strong> pada menu di samping.
@@ -593,10 +631,33 @@
 <script>
     const cart = {};
     let activeCategory = 'all';
-    const hasValidationErrors = @json($errors->any());
-    const kasirIndexUrl = @json(route('kasir.index'));
+    let posAlertTimer = null;
+
+    const kasirSection = document.querySelector('.kasir-page');
+    const hasValidationErrors = kasirSection.dataset.hasErrors === '1';
+    const kasirIndexUrl = kasirSection.dataset.kasirUrl;
 
     const formatIdr = (amount) => 'Rp' + Math.max(0, Math.round(amount)).toLocaleString('id-ID');
+
+    function showPosAlert(message) {
+        const alertBox = document.getElementById('posInlineAlert');
+        const alertText = document.getElementById('posInlineAlertText');
+        if (!alertBox || !alertText) return;
+
+        alertText.textContent = message;
+        alertBox.classList.add('show');
+
+        if (posAlertTimer) clearTimeout(posAlertTimer);
+        posAlertTimer = setTimeout(() => {
+            alertBox.classList.remove('show');
+        }, 4000);
+    }
+
+    function hidePosAlert() {
+        const alertBox = document.getElementById('posInlineAlert');
+        if (alertBox) alertBox.classList.remove('show');
+        if (posAlertTimer) clearTimeout(posAlertTimer);
+    }
 
     function escapeHtml(str) {
         return String(str ?? '')
@@ -666,6 +727,7 @@
             delete cart[key];
         });
 
+        hidePosAlert();
         document.getElementById('nama_pemesan').value = '';
         document.getElementById('metode_pengambilan').value = 'dine_in';
         document.getElementById('catatan_khusus').value = '';
@@ -699,14 +761,21 @@
     });
 
     function addItem(id, name, price, maxStock) {
+        if (maxStock <= 0) {
+            showPosAlert('Maaf, "' + name + '" sedang habis.');
+            return;
+        }
+
         if (!cart[id]) {
             cart[id] = { id, name, price, qty: 1, maxStock };
+            hidePosAlert();
         } else {
             if (cart[id].qty >= maxStock) {
-                alert('Stok "' + name + '" hanya tersisa ' + maxStock + '.');
+                showPosAlert('Maksimal pesanan untuk "' + name + '" hanya ' + maxStock + ' porsi.');
                 return;
             }
             cart[id].qty += 1;
+            hidePosAlert();
         }
         renderCart();
     }
@@ -726,14 +795,16 @@
         const nextQty = cart[id].qty + delta;
         if (nextQty <= 0) {
             delete cart[id];
+            hidePosAlert();
             if (Object.keys(cart).length === 0 && getPaymentMethod() === 'cash') {
                 document.getElementById('nominal_dibayar').value = '0';
             }
         } else if (nextQty > cart[id].maxStock) {
-            alert('Stok "' + cart[id].name + '" hanya tersisa ' + cart[id].maxStock + '.');
+            showPosAlert('Maksimal pesanan untuk "' + cart[id].name + '" hanya ' + cart[id].maxStock + ' porsi.');
             return;
         } else {
             cart[id].qty = nextQty;
+            hidePosAlert();
         }
         renderCart();
     }
@@ -750,6 +821,7 @@
         const parsed = parseInt(rawValue, 10);
         if (Number.isNaN(parsed) || parsed < 1) {
             delete cart[id];
+            hidePosAlert();
             if (Object.keys(cart).length === 0 && getPaymentMethod() === 'cash') {
                 document.getElementById('nominal_dibayar').value = '0';
             }
@@ -758,10 +830,11 @@
         }
 
         if (parsed > item.maxStock) {
-            alert('Stok "' + item.name + '" hanya tersisa ' + item.maxStock + '.');
+            showPosAlert('Maksimal pesanan untuk "' + item.name + '" hanya ' + item.maxStock + ' porsi.');
             item.qty = item.maxStock;
         } else {
             item.qty = parsed;
+            hidePosAlert();
         }
         renderCart();
     }
