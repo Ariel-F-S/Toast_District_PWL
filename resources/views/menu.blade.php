@@ -65,6 +65,7 @@
     }
 
     .menu-visual {
+        position: relative;
         aspect-ratio: 4 / 3;
         width: 100%;
         display: flex;
@@ -87,9 +88,41 @@
         transform: scale(1.05);
     }
 
-    .menu-visual i {
+    .menu-visual i.placeholder-icon {
         font-size: 75px;
         color: #8b7059;
+    }
+
+    /* BADGE BEST SELLER */
+    .badge-best-seller {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        background: linear-gradient(135deg, #d9822b, #b85d19);
+        color: #fff;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.8px;
+        padding: 5px 12px;
+        border-radius: 30px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        box-shadow: 0 4px 12px rgba(184, 93, 25, 0.3);
+        z-index: 2;
+    }
+
+    .badge-best-seller-modal {
+        background: linear-gradient(135deg, #d9822b, #b85d19);
+        color: #fff;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.8px;
+        padding: 5px 12px;
+        border-radius: 30px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
     }
 
     .menu-category {
@@ -218,7 +251,7 @@
                     Find Your Favorite Toast
                 </h3>
                 <p class="text-muted mb-0">
-                    Klik pada kartu menu untuk melihat detail rasa dan ketersediaan.
+                    Klik pada kartu menu untuk melihat detail rasa.
                 </p>
             </div>
 
@@ -264,6 +297,7 @@
                         $menuImg = $menu->gambar
                             ? (str_starts_with($menu->gambar, 'menus/') ? asset('storage/' . $menu->gambar) : asset($menu->gambar))
                             : '';
+                        $isBestSeller = str_contains(strtolower($menu->nama_menu), 'choco');
                     @endphp
                     <div class="col-12 col-sm-6 col-lg-3 menu-item" data-category="{{ $menu->kategori }}">
                         <div class="menu-card"
@@ -275,25 +309,27 @@
                             data-category-class="sweet"
                             data-description="{{ $menu->deskripsi }}"
                             data-price="Rp{{ number_format($menu->harga, 0, ',', '.') }}"
-                            data-stok="{{ $menu->stok }}"
-                            data-status="{{ $menu->status_tersedia && $menu->stok > 0 ? 'Tersedia' : 'Habis' }}"
+                            data-bestseller="{{ $isBestSeller ? '1' : '0' }}"
                             data-image="{{ $menuImg }}">
 
                             <div class="menu-visual">
+                                @if ($isBestSeller)
+                                    <span class="badge-best-seller">
+                                        <i class="bi bi-star-fill"></i> Best Seller
+                                    </span>
+                                @endif
+
                                 @if ($menu->gambar)
                                     <img src="{{ $menuImg }}" alt="{{ $menu->nama_menu }}">
                                 @else
-                                    <i class="bi bi-cup-hot"></i>
+                                    <i class="bi bi-cup-hot placeholder-icon"></i>
                                 @endif
                             </div>
 
                             <div class="p-3 d-flex flex-column flex-grow-1 justify-content-between">
                                 <div>
-                                    <div class="d-flex justify-content-between align-items-center">
+                                    <div>
                                         <span class="menu-category sweet">Sweet Toast</span>
-                                        @if (!$menu->status_tersedia || $menu->stok <= 0)
-                                            <span class="badge bg-danger rounded-pill">Habis</span>
-                                        @endif
                                     </div>
                                     <h5 class="menu-name">{{ $menu->nama_menu }}</h5>
                                 </div>
@@ -339,25 +375,21 @@
                             data-category-class="salty"
                             data-description="{{ $menu->deskripsi }}"
                             data-price="Rp{{ number_format($menu->harga, 0, ',', '.') }}"
-                            data-stok="{{ $menu->stok }}"
-                            data-status="{{ $menu->status_tersedia && $menu->stok > 0 ? 'Tersedia' : 'Habis' }}"
+                            data-bestseller="0"
                             data-image="{{ $menuImg }}">
 
                             <div class="menu-visual">
                                 @if ($menu->gambar)
                                     <img src="{{ $menuImg }}" alt="{{ $menu->nama_menu }}">
                                 @else
-                                    <i class="bi bi-egg-fried"></i>
+                                    <i class="bi bi-egg-fried placeholder-icon"></i>
                                 @endif
                             </div>
 
                             <div class="p-3 d-flex flex-column flex-grow-1 justify-content-between">
                                 <div>
-                                    <div class="d-flex justify-content-between align-items-center">
+                                    <div>
                                         <span class="menu-category salty">Salted Toast</span>
-                                        @if (!$menu->status_tersedia || $menu->stok <= 0)
-                                            <span class="badge bg-danger rounded-pill">Habis</span>
-                                        @endif
                                     </div>
                                     <h5 class="menu-name">{{ $menu->nama_menu }}</h5>
                                 </div>
@@ -398,29 +430,25 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content toast-modal-content">
             <div class="modal-header border-0 pb-0">
-                <span id="modalMenuCategory" class="menu-category sweet">Sweet Toast</span>
+                <div class="d-flex align-items-center gap-2">
+                    <span id="modalMenuCategory" class="menu-category sweet">Sweet Toast</span>
+                    <span id="modalBestSellerBadge" class="badge-best-seller-modal d-none">
+                        <i class="bi bi-star-fill"></i> Best Seller
+                    </span>
+                </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="toast-modal-img-wrap mt-2">
                 <img id="modalMenuImage" src="" alt="Menu Image">
             </div>
             <div class="modal-body p-4">
-                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                    <h4 id="modalMenuName" class="fw-bold mb-0" style="color:#3c2d24;">Nama Menu</h4>
-                    <span id="modalMenuStatus" class="badge rounded-pill bg-success">Tersedia</span>
-                </div>
+                <h4 id="modalMenuName" class="fw-bold mb-2" style="color:#3c2d24;">Nama Menu</h4>
                 <p id="modalMenuDescription" class="text-muted mb-4" style="line-height: 1.6;">
                     Deskripsi menu lengkap.
                 </p>
-                <div class="d-flex justify-content-between align-items-center pt-3 border-top" style="border-color:#eee5da !important;">
-                    <div>
-                        <small class="text-muted d-block">Harga</small>
-                        <span id="modalMenuPrice" class="menu-price">Rp10.000</span>
-                    </div>
-                    <div class="text-end">
-                        <small class="text-muted d-block">Sisa Stok</small>
-                        <span id="modalMenuStok" class="fw-bold" style="color:#49372b;">50 porsi</span>
-                    </div>
+                <div class="pt-3 border-top" style="border-color:#eee5da !important;">
+                    <small class="text-muted d-block">Harga</small>
+                    <span id="modalMenuPrice" class="menu-price">Rp10.000</span>
                 </div>
 
                 <!-- TOMBOL PESAN SEKARANG -->
@@ -502,32 +530,22 @@
         const categoryClass = card.getAttribute('data-category-class');
         const description = card.getAttribute('data-description');
         const price = card.getAttribute('data-price');
-        const stok = parseInt(card.getAttribute('data-stok'), 10);
-        const status = card.getAttribute('data-status');
+        const isBestSeller = card.getAttribute('data-bestseller') === '1';
         const image = card.getAttribute('data-image');
 
         document.getElementById('modalMenuName').textContent = name;
         document.getElementById('modalMenuDescription').textContent = description;
         document.getElementById('modalMenuPrice').textContent = price;
-        document.getElementById('modalMenuStok').textContent = stok + ' porsi';
 
         const catBadge = document.getElementById('modalMenuCategory');
         catBadge.textContent = category;
         catBadge.className = 'menu-category ' + categoryClass;
 
-        const statusBadge = document.getElementById('modalMenuStatus');
-        statusBadge.textContent = status;
-        statusBadge.className = status === 'Tersedia' ? 'badge rounded-pill bg-success' : 'badge rounded-pill bg-danger';
-
-        const orderBtn = document.getElementById('modalOrderBtn');
-        if (status !== 'Tersedia' || stok <= 0) {
-            orderBtn.classList.add('disabled', 'btn-secondary');
-            orderBtn.classList.remove('btn-toast');
-            orderBtn.innerHTML = '<i class="bi bi-x-circle me-1"></i> Stok Habis';
+        const bestSellerBadge = document.getElementById('modalBestSellerBadge');
+        if (isBestSeller) {
+            bestSellerBadge.classList.remove('d-none');
         } else {
-            orderBtn.classList.remove('disabled', 'btn-secondary');
-            orderBtn.classList.add('btn-toast');
-            orderBtn.innerHTML = '<i class="bi bi-bag-heart me-1"></i> Pesan Sekarang';
+            bestSellerBadge.classList.add('d-none');
         }
 
         const imgEl = document.getElementById('modalMenuImage');
