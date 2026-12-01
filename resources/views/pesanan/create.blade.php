@@ -522,9 +522,7 @@
                                 placeholder="Contoh: ambil jam 10.30, ekstra saus">
                         </div>
 
-                        <button type="submit" id="clientSubmitBtn" class="btn-submit-order" disabled>
-                            <i class="bi bi-bag-check me-1"></i> Kirim Pesanan
-                        </button>
+                        
                     </form>
                 </div>
             </div>
