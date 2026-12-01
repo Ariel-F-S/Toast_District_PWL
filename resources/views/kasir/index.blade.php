@@ -1,6 +1,6 @@
 @extends('layouts.master')
 
-@section('title', 'Kasir Offline (POS) | Toast.district')
+@section('title', 'Kasir(POS) | Toast.district')
 
 @section('content')
 
@@ -358,7 +358,7 @@
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
             <div>
                 <p class="kasir-subtitle mb-2">TOAST.DISTRICT POINT OF SALE</p>
-                <h1 class="kasir-heading mb-1">KASIR OFFLINE</h1>
+                <h1 class="kasir-heading mb-1">KASIR</h1>
                 <p class="text-muted mb-0">
                     Kelola pesanan di tempat, pilih metode bayar tunai atau QRIS, dan perbarui stok otomatis.
                 </p>
