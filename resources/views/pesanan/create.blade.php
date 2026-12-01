@@ -96,6 +96,36 @@
         cursor: not-allowed;
     }
 
+    .inline-cart-warning {
+        display: none;
+        background: #fdf2ee;
+        border: 1px solid #e7b9a8;
+        color: #9a3f26;
+        border-radius: 12px;
+        padding: 9px 12px;
+        font-size: 12.5px;
+        font-weight: 600;
+        margin-top: 12px;
+        align-items: center;
+        gap: 8px;
+        animation: fadeSlideIn .2s ease-out;
+    }
+
+    .inline-cart-warning.show {
+        display: flex;
+    }
+
+    @keyframes fadeSlideIn {
+        from {
+            opacity: 0;
+            transform: translateY(-4px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
     .order-cart-box {
         border-top: 1px solid #eee5da;
         border-bottom: 1px solid #eee5da;
@@ -293,7 +323,7 @@
     }
 </style>
 
-<section class="order-page">
+<section class="order-page" data-order-url="{{ route('pelanggan.order') }}">
     <div class="container">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
             <div>
@@ -345,12 +375,9 @@
                                     </div>
                                     <div class="p-3 d-flex flex-column flex-grow-1 justify-content-between">
                                         <div>
-                                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <div class="mb-2">
                                                 <span class="badge rounded-pill" style="background:#f5e3d6;color:#9a5738;">
                                                     {{ $menu->kategori === 'manis' ? 'Sweet' : 'Salted' }}
-                                                </span>
-                                                <span class="badge rounded-pill" style="background:#efe6dc;color:#49372b;">
-                                                    Stok: {{ $menu->stok }}
                                                 </span>
                                             </div>
                                             <h6 class="fw-bold mb-1" style="color:#3c2d24;">{{ $menu->nama_menu }}</h6>
@@ -386,7 +413,12 @@
 
             <div class="col-lg-4">
                 <div class="order-panel">
-                    <h4 class="fw-bold mb-3" style="color:#3c2d24;">Ringkasan Pesanan</h4>
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                        <h4 class="fw-bold mb-0" style="color:#3c2d24;">Ringkasan Pesanan</h4>
+                        <button type="button" id="btnRefreshClientOrder" class="btn btn-sm btn-toast-outline px-3 py-1" title="Reset pesanan dan perbarui stok terbaru">
+                            <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+                        </button>
+                    </div>
 
                     <form action="{{ route('pelanggan.order.store') }}" method="POST" id="clientOrderForm">
                         @csrf
@@ -437,8 +469,14 @@
                                 Metode Pembayaran
                             </label>
                             <div class="p-2 px-3 rounded-3 border bg-light small fw-bold" style="color:#3c2d24;border-color:#e0d5c8 !important;">
-                                <i class="bi bi-qr-code-scan me-1"></i> QRIS (Otomatis Nominal)
+                                <i class="bi bi-qr-code-scan me-1"></i> QRIS
                             </div>
+                        </div>
+
+                        <!-- Banner Pesan Langsung di Layar (Pengganti alert browser) -->
+                        <div id="clientInlineAlert" class="inline-cart-warning" role="alert">
+                            <i class="bi bi-exclamation-circle-fill flex-shrink-0"></i>
+                            <span id="clientInlineAlertText"></span>
                         </div>
 
                         <div class="order-cart-box" id="clientCartBox">
@@ -488,10 +526,6 @@
                                 value="{{ old('catatan_khusus') }}"
                                 placeholder="Contoh: ambil jam 10.30, ekstra saus">
                         </div>
-
-                        <button type="submit" id="clientSubmitBtn" class="btn-submit-order" disabled>
-                            <i class="bi bi-bag-check me-1"></i> Kirim Pesanan
-                        </button>
                     </form>
                 </div>
             </div>
@@ -514,7 +548,41 @@
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
 <script>
     const clientCart = {};
+    let inlineAlertTimer = null;
+    const orderPageUrl = document.querySelector('.order-page').dataset.orderUrl;
     const formatRupiah = (val) => 'Rp' + Math.max(0, Math.round(val)).toLocaleString('id-ID');
+
+    function showInlineAlert(message) {
+        const alertBox = document.getElementById('clientInlineAlert');
+        const alertText = document.getElementById('clientInlineAlertText');
+        if (!alertBox || !alertText) return;
+
+        alertText.textContent = message;
+        alertBox.classList.add('show');
+
+        if (inlineAlertTimer) clearTimeout(inlineAlertTimer);
+        inlineAlertTimer = setTimeout(() => {
+            alertBox.classList.remove('show');
+        }, 4000);
+    }
+
+    function hideInlineAlert() {
+        const alertBox = document.getElementById('clientInlineAlert');
+        if (alertBox) alertBox.classList.remove('show');
+        if (inlineAlertTimer) clearTimeout(inlineAlertTimer);
+    }
+
+    function resetClientOrder() {
+        Object.keys(clientCart).forEach((key) => {
+            delete clientCart[key];
+        });
+
+        hideInlineAlert();
+        document.getElementById('no_hp_pemesan').value = '';
+        document.getElementById('metode_pengambilan').value = 'pick_up';
+        document.getElementById('catatan_khusus').value = '';
+        renderClientCart();
+    }
 
     function getClientTotal() {
         return Object.values(clientCart).reduce((acc, item) => acc + (item.price * item.qty), 0);
@@ -593,14 +661,21 @@
     }
 
     function addClientItem(id, name, price, maxStock) {
+        if (maxStock <= 0) {
+            showInlineAlert('Maaf, "' + name + '" sedang habis.');
+            return;
+        }
+
         if (!clientCart[id]) {
             clientCart[id] = { id, name, price, qty: 1, maxStock };
+            hideInlineAlert();
         } else {
             if (clientCart[id].qty >= maxStock) {
-                alert('Stok "' + name + '" hanya tersisa ' + maxStock + '.');
+                showInlineAlert('Maksimal pesanan untuk "' + name + '" hanya ' + maxStock + ' porsi.');
                 return;
             }
             clientCart[id].qty += 1;
+            hideInlineAlert();
         }
         renderClientCart();
     }
@@ -610,11 +685,13 @@
         const nextQty = clientCart[id].qty + delta;
         if (nextQty <= 0) {
             delete clientCart[id];
+            hideInlineAlert();
         } else if (nextQty > clientCart[id].maxStock) {
-            alert('Stok "' + clientCart[id].name + '" hanya tersisa ' + clientCart[id].maxStock + '.');
+            showInlineAlert('Maksimal pesanan untuk "' + clientCart[id].name + '" hanya ' + clientCart[id].maxStock + ' porsi.');
             return;
         } else {
             clientCart[id].qty = nextQty;
+            hideInlineAlert();
         }
         renderClientCart();
     }
@@ -628,15 +705,17 @@
         const parsed = parseInt(rawValue, 10);
         if (Number.isNaN(parsed) || parsed < 1) {
             delete clientCart[id];
+            hideInlineAlert();
             renderClientCart();
             return;
         }
 
         if (parsed > item.maxStock) {
-            alert('Stok "' + item.name + '" hanya tersisa ' + item.maxStock + '.');
+            showInlineAlert('Maksimal pesanan untuk "' + item.name + '" hanya ' + item.maxStock + ' porsi.');
             item.qty = item.maxStock;
         } else {
             item.qty = parsed;
+            hideInlineAlert();
         }
         renderClientCart();
     }
@@ -645,13 +724,14 @@
         const box = document.getElementById('clientCartBox');
         const hidden = document.getElementById('clientCartHiddenInputs');
         const list = Object.values(clientCart);
+        const submitBtn = document.getElementById('clientSubmitBtn');
 
         hidden.innerHTML = '';
 
         if (list.length === 0) {
             box.innerHTML = '<div class="text-muted text-center py-4 small">Belum ada menu dipilih. Klik <strong>Tambah ke Pesanan</strong>.</div>';
             document.getElementById('clientTotalText').textContent = 'Rp0';
-            document.getElementById('clientSubmitBtn').disabled = true;
+            if (submitBtn) submitBtn.disabled = true;
             updateQrisGenerator(0);
             return;
         }
@@ -693,7 +773,7 @@
 
         box.innerHTML = html;
         document.getElementById('clientTotalText').textContent = formatRupiah(total);
-        document.getElementById('clientSubmitBtn').disabled = total <= 0;
+        if (submitBtn) submitBtn.disabled = total <= 0;
         updateQrisGenerator(total);
     }
 
@@ -708,7 +788,13 @@
         });
     });
 
+    document.getElementById('btnRefreshClientOrder').addEventListener('click', function () {
+        resetClientOrder();
+        window.location.href = orderPageUrl;
+    });
+
     document.getElementById('nama_pemesan').addEventListener('input', function () {
+        if (this.value.trim()) hideInlineAlert();
         updateQrisGenerator(getClientTotal());
     });
 
@@ -716,9 +802,10 @@
         const namaInput = document.getElementById('nama_pemesan');
         if (!namaInput.value.trim()) {
             namaInput.focus();
-            alert('Isi nama pemesan dulu sebelum simulasi pembayaran.');
+            showInlineAlert('Isi nama pemesan dulu sebelum simulasi pembayaran.');
             return;
         }
+        hideInlineAlert();
         onQrisPaymentSuccess();
     });
 

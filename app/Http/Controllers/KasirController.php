@@ -15,7 +15,12 @@ class KasirController extends Controller
         $menus = Menu::orderBy('kategori')
             ->orderBy('nama_menu')
             ->get();
-        return view('kasir.index', compact('menus'));
+
+        return response()
+            ->view('kasir.index', compact('menus'))
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            ->header('Pragma', 'no-cache')
+            ->header('Expires', 'Sat, 01 Jan 2000 00:00:00 GMT');
     }
 
     public function store(Request $request)
@@ -160,7 +165,7 @@ class KasirController extends Controller
                 'metode_pengambilan' => $validated['metode_pengambilan'],
                 'metode_pembayaran'  => $metodePembayaran,
                 'catatan_khusus'     => $validated['catatan_khusus'] ?? null,
-                'kasir_nama'         => Auth::user()->name ?? 'Kasir',
+                'kasir_nama'         => Auth::user()->nama ?? Auth::user()->name ?? 'Kasir',
                 'total_harga'        => $totalHarga,
                 'nominal_dibayar'    => $nominalDibayar,
                 'kembalian'          => $kembalian,
@@ -202,8 +207,8 @@ class KasirController extends Controller
             $kasirNama = 'Kasir';
             if ($order->kasir_id) {
                 $kasir = DB::table('users')->where('id', $order->kasir_id)->first();
-                if ($kasir && isset($kasir->name)) {
-                    $kasirNama = $kasir->name;
+                if ($kasir) {
+                    $kasirNama = $kasir->nama ?? $kasir->name ?? 'Kasir';
                 }
             }
 

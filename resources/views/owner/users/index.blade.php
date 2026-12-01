@@ -100,13 +100,13 @@
         @endif
 
         <div class="admin-card p-3 p-md-4 mb-4">
-            <form action="{{ route('owner.users.index') }}" method="GET" class="row g-3 align-items-center">
+            <form id="ownerUserFilterForm" action="{{ route('owner.users.index') }}" method="GET" class="row g-3 align-items-center">
                 <div class="col-md-5">
-                    <input type="text" name="search" value="{{ request('search') }}"
-                        class="form-control toast-input" placeholder="Cari nama, email, atau nomor HP...">
+                    <input type="text" id="ownerUserSearchInput" name="search" value="{{ request('search') }}"
+                        class="form-control toast-input" placeholder="Cari nama, email, atau nomor HP..." autocomplete="off">
                 </div>
                 <div class="col-md-4">
-                    <select name="role" class="form-select toast-input">
+                    <select id="ownerUserRoleSelect" name="role" class="form-select toast-input">
                         <option value="">Semua Role</option>
                         <option value="owner" {{ request('role') == 'owner' ? 'selected' : '' }}>Owner</option>
                         <option value="kasir" {{ request('role') == 'kasir' ? 'selected' : '' }}>Kasir</option>
@@ -115,7 +115,7 @@
                 </div>
                 <div class="col-md-3 d-flex gap-2">
                     <button type="submit" class="btn btn-toast w-100">Filter</button>
-                    @if (request()->hasAny(['search', 'role']))
+                    @if (request()->filled('search') || request()->filled('role'))
                         <a href="{{ route('owner.users.index') }}" class="btn btn-toast-outline">Reset</a>
                     @endif
                 </div>
@@ -282,5 +282,36 @@
         </div>
     </div>
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const filterForm = document.getElementById('ownerUserFilterForm');
+        const searchInput = document.getElementById('ownerUserSearchInput');
+        const roleSelect = document.getElementById('ownerUserRoleSelect');
+
+        if (!filterForm) return;
+
+        if (roleSelect) {
+            roleSelect.addEventListener('change', function () {
+                filterForm.submit();
+            });
+        }
+
+        if (searchInput) {
+            let typingTimer;
+            searchInput.addEventListener('input', function () {
+                clearTimeout(typingTimer);
+                typingTimer = setTimeout(() => {
+                    filterForm.submit();
+                }, 400);
+            });
+
+            if (searchInput.value.length > 0) {
+                searchInput.focus();
+                searchInput.setSelectionRange(searchInput.value.length, searchInput.value.length);
+            }
+        }
+    });
+</script>
 
 @endsection
