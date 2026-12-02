@@ -5,52 +5,332 @@
 @section('content')
 
 <style>
+    :root {
+        --td-espresso: #1A0F0A;
+        --td-roast: #2C1B12;
+        --td-caramel: #C87D4B;
+        --td-amber: #F2B06B;
+        --td-cream: #F8F3EA;
+        --td-soft-cream: #CBBBA8;
+    }
+
+    body {
+        background-color: var(--td-espresso) !important;
+        color: var(--td-cream);
+    }
+
+    @keyframes queueHeroEntrance {
+        0% {
+            opacity: 0;
+            transform: translateY(28px) scale(0.98);
+        }
+        100% {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    @keyframes queueCtaPulse {
+        0% { box-shadow: 0 0 0 0 rgba(242, 176, 107, 0.72); }
+        70% { box-shadow: 0 0 0 16px rgba(242, 176, 107, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(242, 176, 107, 0); }
+    }
+
+    @keyframes queueShineSweep {
+        0% { left: -120%; }
+        35%, 100% { left: 160%; }
+    }
+
+    /* =========================================
+       1. HEADER DARK LUXURY
+       ========================================= */
+    .queue-hero-dark {
+        position: relative;
+        background: radial-gradient(circle at 50% 25%, #442718 0%, #24140C 58%, var(--td-espresso) 100%);
+        color: var(--td-cream);
+        padding: 48px 0 40px;
+        border-bottom: 1px solid rgba(242, 176, 107, 0.16);
+        overflow: hidden;
+    }
+
+    .queue-hero-grid {
+        position: absolute;
+        inset: -15%;
+        background-image:
+            linear-gradient(rgba(242, 176, 107, 0.06) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(242, 176, 107, 0.06) 1px, transparent 1px);
+        background-size: 52px 52px;
+        pointer-events: none;
+    }
+
+    .queue-hero-spotlight {
+        position: absolute;
+        width: 480px;
+        height: 480px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(200, 125, 75, 0.32) 0%, rgba(26, 15, 10, 0) 70%);
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        transition: left 0.14s ease-out, top 0.14s ease-out;
+    }
+
+    .queue-kicker {
+        color: var(--td-amber);
+        letter-spacing: 2.5px;
+        font-size: 12px;
+        font-weight: 800;
+        text-transform: uppercase;
+    }
+
+    .queue-heading {
+        font-family: Georgia, 'Times New Roman', serif;
+        font-size: clamp(2.1rem, 4.5vw, 3.1rem);
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        background: linear-gradient(180deg, #FFF8EE 15%, #C87D4B 95%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        line-height: 1.08;
+        animation: queueHeroEntrance 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .queue-subtitle {
+        color: var(--td-soft-cream);
+        font-size: 14px;
+    }
+
+    /* =========================================
+       2. FILTER & KARTU ANTREAN PESANAN
+       ========================================= */
+    .queue-page-wrap {
+        background: var(--td-cream);
+        color: var(--td-espresso);
+        min-height: 76vh;
+        padding: 46px 0 76px;
+    }
+
+    .queue-filter-pill {
+        background: #EFE4D4;
+        color: var(--td-espresso);
+        border: 1.5px solid #D9C4AA;
+        border-radius: 50px;
+        padding: 8px 18px;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        transition: all 0.22s ease;
+    }
+
+    .queue-filter-pill:hover {
+        background: var(--td-espresso);
+        color: var(--td-amber);
+        border-color: var(--td-espresso);
+        transform: translateY(-1px);
+    }
+
+    .queue-filter-pill.is-active {
+        background: linear-gradient(135deg, var(--td-amber) 0%, var(--td-caramel) 100%);
+        color: var(--td-espresso);
+        border-color: var(--td-caramel);
+        box-shadow: 0 8px 18px rgba(200, 125, 75, 0.25);
+    }
+
+    .queue-order-card {
+        position: relative;
+        background: #FFFFFF;
+        border: 1.5px solid #E3D3C0;
+        border-radius: 22px;
+        padding: 22px;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        overflow: hidden;
+        box-shadow: 0 12px 28px rgba(26, 15, 10, 0.06);
+        transform-style: preserve-3d;
+        transition: transform 0.18s ease-out, box-shadow 0.3s ease, border-color 0.3s ease;
+    }
+
+    .queue-order-card:hover {
+        border-color: var(--td-caramel);
+        box-shadow: 0 18px 34px rgba(26, 15, 10, 0.13);
+    }
+
+    .queue-card-sheen {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(240px circle at var(--gx, 50%) var(--gy, 50%), rgba(242, 176, 107, 0.24), transparent 65%);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s ease;
+    }
+
+    .queue-order-card:hover .queue-card-sheen {
+        opacity: 1;
+    }
+
+    .queue-order-code {
+        font-weight: 800;
+        color: var(--td-espresso);
+    }
+
+    .queue-meta-label {
+        color: #7D6C5E;
+    }
+
+    .queue-items-box {
+        border-top: 1px dashed #E3D3C0;
+        border-bottom: 1px dashed #E3D3C0;
+        padding: 10px 0;
+        margin: 12px 0 14px;
+        font-size: 13px;
+        color: var(--td-espresso);
+    }
+
+    .queue-item-subtotal {
+        font-weight: 700;
+        color: var(--td-caramel);
+    }
+
+    .queue-note-box {
+        background: #FCF6EC;
+        border-left: 3px solid var(--td-caramel);
+        border-radius: 8px;
+        padding: 8px 12px;
+        font-size: 12.5px;
+        color: #5C493B;
+        margin-bottom: 14px;
+    }
+
+    .queue-total-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-weight: 800;
+        color: var(--td-espresso);
+        margin-bottom: 14px;
+    }
+
+    .queue-total-amount {
+        font-size: 1.1rem;
+        color: var(--td-caramel);
+    }
+
+    .btn-queue-ready {
+        background: var(--td-espresso);
+        color: var(--td-cream);
+        border: 1.5px solid var(--td-espresso);
+        border-radius: 50px;
+        padding: 8px 14px;
+        font-size: 12.5px;
+        font-weight: 700;
+        width: 100%;
+        cursor: pointer;
+        transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .btn-queue-ready:hover {
+        background: var(--td-roast);
+        color: var(--td-amber);
+        transform: translateY(-1px) scale(1.02);
+    }
+
+    .btn-queue-done {
+        position: relative;
+        overflow: hidden;
+        background: linear-gradient(135deg, var(--td-amber) 0%, var(--td-caramel) 100%);
+        color: var(--td-espresso);
+        border: none;
+        border-radius: 50px;
+        padding: 8px 14px;
+        font-size: 12.5px;
+        font-weight: 800;
+        width: 100%;
+        cursor: pointer;
+        animation: queueCtaPulse 2.4s infinite;
+        transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .btn-queue-done::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: -120%;
+        width: 55%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+        transform: skewX(-25deg);
+        animation: queueShineSweep 2.8s infinite;
+    }
+
+    .btn-queue-done:hover {
+        transform: translateY(-1px) scale(1.03);
+    }
+
+    .queue-empty-card {
+        background: #FFFFFF;
+        border: 1.5px solid #E3D3C0;
+        border-radius: 22px;
+        padding: 48px 24px;
+        text-align: center;
+        color: #7D6C5E;
+        box-shadow: 0 12px 28px rgba(26, 15, 10, 0.06);
+    }
+
     .status-menunggu {
         background: #fef3c7;
         color: #b45309;
         border: 1px solid #fde68a;
+        font-weight: 800;
     }
 
     .status-siap {
         background: #dbeafe;
         color: #1d4ed8;
         border: 1px solid #bfdbfe;
+        font-weight: 800;
     }
 
     .status-selesai {
         background: #dcfce7;
         color: #15803d;
         border: 1px solid #bbf7d0;
+        font-weight: 800;
     }
 
     .status-batal {
         background: #fee2e2;
         color: #b91c1c;
         border: 1px solid #fecaca;
+        font-weight: 800;
     }
 
     .status-default {
         background: #f5e3d6;
         color: #9a5738;
         border: 1px solid #ebd1bf;
+        font-weight: 800;
     }
 </style>
 
-<section style="background:#f8f5ef;min-height:100vh;padding:45px 0 70px;">
-    <div class="container">
-        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
-            <div>
-                <p class="text-uppercase fw-bold mb-2" style="letter-spacing:2.5px;font-size:12px;color:#8b7565;">
-                    TOAST.DISTRICT PICK-UP QUEUE
-                </p>
-                <h1 class="fw-bold mb-1" style="color:#30251f;letter-spacing:1.5px;">PESANAN MASUK</h1>
-                <p class="text-muted mb-0">
-                    Daftar pesanan mandiri yang siap disiapkan dan diambil oleh pembeli.
-                </p>
-            </div>
-        </div>
+<!-- HEADER HERO -->
+<section class="queue-hero-dark" id="queueHeroDark">
+    <div class="queue-hero-grid"></div>
+    <div class="queue-hero-spotlight" id="queueHeroSpotlight"></div>
+    <div class="container position-relative z-2">
+        <p class="queue-kicker mb-2">TOAST.DISTRICT PICK-UP QUEUE</p>
+        <h1 class="queue-heading mb-1">PESANAN MASUK</h1>
+        <p class="queue-subtitle mb-0">
+            Daftar pesanan mandiri yang siap disiapkan dan diambil oleh pembeli.
+        </p>
+    </div>
+</section>
 
-        <hr style="border-top:1px solid #d9cec1;margin-bottom:24px;">
+<section class="queue-page-wrap">
+    <div class="container">
 
         @if(session('success'))
             <div class="alert alert-success rounded-4 border-0 shadow-sm mb-4">
@@ -87,7 +367,7 @@
         <div class="d-flex flex-wrap gap-2 mb-4">
             @foreach(['all' => 'Semua', 'menunggu' => 'Menunggu', 'siap_diambil' => 'Siap Diambil', 'selesai' => 'Selesai'] as $key => $label)
                 <a href="{{ route('pesanan.index', ['status' => $key]) }}"
-                   class="btn btn-sm rounded-pill px-3 fw-semibold {{ $currentFilter === $key ? 'btn-toast' : 'btn-toast-outline' }}">
+                   class="queue-filter-pill {{ $currentFilter === $key ? 'is-active' : '' }}">
                     {{ $label }}
                 </a>
             @endforeach
@@ -119,57 +399,57 @@
                     };
                 @endphp
                 <div class="col-md-6 col-lg-4">
-                    <div class="p-4 h-100 d-flex flex-column justify-content-between"
-                         style="background:#fffdf9;border:1px solid #eee5da;border-radius:18px;box-shadow:0 8px 22px rgba(76,52,34,0.05);">
-                        <div>
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <strong style="color:#30251f;">{{ $order->kode_pesanan }}</strong>
+                    <div class="queue-order-card js-queue-tilt">
+                        <div class="queue-card-sheen"></div>
+                        <div class="position-relative z-1">
+                            <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                                <span class="queue-order-code">{{ $order->kode_pesanan }}</span>
                                 <span class="badge rounded-pill px-3 py-2 {{ $badgeClass }}">
                                     {{ strtoupper(str_replace('_', ' ', $order->status_pesanan)) }}
                                 </span>
                             </div>
 
                             <div class="small mb-1">
-                                <span class="text-muted">Pemesan:</span>
+                                <span class="queue-meta-label">Pemesan:</span>
                                 <strong>{{ $order->nama_pemesan }}</strong>
                             </div>
                             <div class="small mb-1">
-                                <span class="text-muted">Pengambilan:</span>
+                                <span class="queue-meta-label">Pengambilan:</span>
                                 <span>{{ $order->metode_pengambilan === 'dine_in' ? 'Dine-In' : 'Pick-Up (Ambil Sendiri)' }}</span>
                             </div>
                             <div class="small mb-1">
-                                <span class="text-muted">Pembayaran:</span>
+                                <span class="queue-meta-label">Pembayaran:</span>
                                 <strong>{{ strtoupper($order->jenis_pembayaran ?? 'tunai') }}</strong>
                             </div>
                             <div class="small mb-1">
-                                <span class="text-muted">Tanggal:</span>
+                                <span class="queue-meta-label">Tanggal:</span>
                                 <strong>{{ $waktuOrder ? $waktuOrder->translatedFormat('d M Y') : '-' }}</strong>
                             </div>
-                            <div class="small mb-3">
-                                <span class="text-muted">Waktu:</span>
+                            <div class="small mb-2">
+                                <span class="queue-meta-label">Waktu:</span>
                                 <strong>{{ $waktuOrder ? $waktuOrder->format('H:i') . ' WIB' : '-' }}</strong>
                             </div>
 
-                            <div class="border-top border-bottom py-2 mb-3 small">
+                            <div class="queue-items-box">
                                 @foreach($items as $detail)
                                     <div class="d-flex justify-content-between mb-1">
                                         <span>{{ $detail->jumlah }}x {{ $detail->nama_menu }}</span>
-                                        <span class="fw-semibold">Rp{{ number_format($detail->subtotal, 0, ',', '.') }}</span>
+                                        <span class="queue-item-subtotal">Rp{{ number_format($detail->subtotal, 0, ',', '.') }}</span>
                                     </div>
                                 @endforeach
                             </div>
 
                             @if(!empty($order->catatan_khusus))
-                                <div class="small text-muted mb-3">
+                                <div class="queue-note-box">
                                     <strong>Catatan:</strong> {{ $order->catatan_khusus }}
                                 </div>
                             @endif
                         </div>
 
-                        <div>
-                            <div class="d-flex justify-content-between fw-bold mb-3" style="color:#30251f;">
+                        <div class="position-relative z-1">
+                            <div class="queue-total-row">
                                 <span>Total</span>
-                                <span>Rp{{ number_format($order->total_harga, 0, ',', '.') }}</span>
+                                <span class="queue-total-amount">Rp{{ number_format($order->total_harga, 0, ',', '.') }}</span>
                             </div>
 
                             <div class="d-flex gap-2">
@@ -178,7 +458,7 @@
                                         @csrf
                                         @method('PATCH')
                                         <input type="hidden" name="status_pesanan" value="siap_diambil">
-                                        <button type="submit" class="btn btn-sm btn-toast-outline w-100">
+                                        <button type="submit" class="btn-queue-ready">
                                             Siap Diambil
                                         </button>
                                     </form>
@@ -189,7 +469,7 @@
                                         @csrf
                                         @method('PATCH')
                                         <input type="hidden" name="status_pesanan" value="selesai">
-                                        <button type="submit" class="btn btn-sm btn-toast w-100">
+                                        <button type="submit" class="btn-queue-done">
                                             Sudah Diambil / Selesai
                                         </button>
                                     </form>
@@ -200,7 +480,7 @@
                 </div>
             @empty
                 <div class="col-12">
-                    <div class="p-5 text-center text-muted" style="background:#fffdf9;border:1px solid #eee5da;border-radius:18px;">
+                    <div class="queue-empty-card">
                         Belum ada pesanan masuk pada filter ini.
                     </div>
                 </div>
@@ -208,5 +488,37 @@
         </div>
     </div>
 </section>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const heroEl = document.getElementById('queueHeroDark');
+        const spotlightEl = document.getElementById('queueHeroSpotlight');
+        if (heroEl && spotlightEl) {
+            heroEl.addEventListener('mousemove', function (e) {
+                const rect = heroEl.getBoundingClientRect();
+                spotlightEl.style.left = `${e.clientX - rect.left}px`;
+                spotlightEl.style.top = `${e.clientY - rect.top}px`;
+            });
+        }
+
+        document.querySelectorAll('.js-queue-tilt').forEach(function (card) {
+            card.addEventListener('mousemove', function (e) {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const rotY = ((x / rect.width) - 0.5) * 8;
+                const rotX = -((y / rect.height) - 0.5) * 8;
+
+                card.style.setProperty('--gx', `${x}px`);
+                card.style.setProperty('--gy', `${y}px`);
+                card.style.transform = `perspective(900px) rotateX(${rotX}deg) rotateY(${rotY}deg) translateY(-3px)`;
+            });
+
+            card.addEventListener('mouseleave', function () {
+                card.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) translateY(0)';
+            });
+        });
+    });
+</script>
 
 @endsection

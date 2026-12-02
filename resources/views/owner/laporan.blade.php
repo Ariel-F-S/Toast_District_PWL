@@ -183,12 +183,17 @@
         padding: 46px 0 76px;
     }
 
+    .rep-stat-col {
+        min-width: 0;
+    }
+
     .report-card {
         position: relative;
         background: #FFFFFF;
         border: 1.5px solid #E3D3C0;
         border-radius: 22px;
         padding: 22px;
+        min-width: 0;
         overflow: hidden;
         box-shadow: 0 12px 28px rgba(26, 15, 10, 0.06);
         transform-style: preserve-3d;
@@ -232,22 +237,27 @@
     }
 
     .stat-label {
-        font-size: 12px;
+        font-size: 11px;
         font-weight: 800;
-        letter-spacing: 1px;
+        letter-spacing: 0.9px;
         text-transform: uppercase;
         color: #7D6C5E;
     }
 
     .stat-value {
-        font-size: 1.55rem;
+        font-size: clamp(0.92rem, 3.9vw, 1.55rem);
         font-weight: 800;
+        line-height: 1.22;
+        letter-spacing: -0.3px;
         color: var(--td-espresso);
         margin-top: 6px;
+        font-variant-numeric: tabular-nums;
+        max-width: 100%;
+        overflow-wrap: anywhere;
     }
 
     .stat-sub {
-        font-size: 0.95rem;
+        font-size: clamp(0.75rem, 2.7vw, 0.95rem);
         font-weight: 600;
         color: #7D6C5E;
     }
@@ -266,6 +276,7 @@
         text-transform: uppercase;
         border-bottom: 1.5px solid rgba(242, 176, 107, 0.25);
         padding: 14px 16px;
+        white-space: nowrap;
     }
 
     .rep-table tbody tr {
@@ -290,6 +301,7 @@
 
     .rep-time-cell {
         color: #7D6C5E;
+        white-space: nowrap;
     }
 
     .rep-type-badge {
@@ -307,19 +319,31 @@
         color: var(--td-espresso);
     }
 
-    .rep-status-badge {
-        background-color: #F5E0D0;
-        color: #8B4620;
-        font-size: 11px;
-        font-weight: 800;
-        padding: 5px 12px;
-        border-radius: 50px;
-        display: inline-block;
-    }
-
     .rep-total-cell {
         font-weight: 800;
         color: var(--td-caramel);
+        white-space: nowrap;
+    }
+
+    @media (max-width: 575.98px) {
+        .report-page {
+            padding: 32px 0 60px;
+        }
+
+        .report-card {
+            padding: 14px 13px;
+            border-radius: 16px;
+        }
+
+        .stat-label {
+            font-size: 10px;
+            letter-spacing: 0.6px;
+        }
+
+        .stat-value {
+            font-size: clamp(0.86rem, 4.1vw, 1.12rem);
+            margin-top: 4px;
+        }
     }
 
     @media print {
@@ -400,28 +424,28 @@
 
         <!-- Ringkasan Statistik -->
         <div class="row g-3 mb-4">
-            <div class="col-6 col-lg-3">
+            <div class="col-6 col-lg-3 rep-stat-col">
                 <div class="report-card js-rep-tilt h-100">
                     <div class="rep-card-sheen"></div>
                     <div class="stat-label">Pendapatan</div>
                     <div class="stat-value">Rp{{ number_format($totalPendapatan, 0, ',', '.') }}</div>
                 </div>
             </div>
-            <div class="col-6 col-lg-3">
+            <div class="col-6 col-lg-3 rep-stat-col">
                 <div class="report-card js-rep-tilt h-100">
                     <div class="rep-card-sheen"></div>
                     <div class="stat-label">Tunai</div>
                     <div class="stat-value">Rp{{ number_format($pendapatanTunai, 0, ',', '.') }}</div>
                 </div>
             </div>
-            <div class="col-6 col-lg-3">
+            <div class="col-6 col-lg-3 rep-stat-col">
                 <div class="report-card js-rep-tilt h-100">
                     <div class="rep-card-sheen"></div>
                     <div class="stat-label">QRIS</div>
                     <div class="stat-value">Rp{{ number_format($pendapatanQris, 0, ',', '.') }}</div>
                 </div>
             </div>
-            <div class="col-6 col-lg-3">
+            <div class="col-6 col-lg-3 rep-stat-col">
                 <div class="report-card js-rep-tilt h-100">
                     <div class="rep-card-sheen"></div>
                     <div class="stat-label">Pesanan / Item</div>
@@ -443,7 +467,6 @@
                             <th>Pemesan</th>
                             <th>Tipe / Bayar</th>
                             <th>Item</th>
-                            <th>Status</th>
                             <th class="text-end">Total</th>
                         </tr>
                     </thead>
@@ -465,18 +488,13 @@
                                         <div>{{ $d->jumlah }}x {{ $d->nama_menu }}</div>
                                     @endforeach
                                 </td>
-                                <td>
-                                    <span class="rep-status-badge">
-                                        {{ strtoupper($order->status_pembayaran) }}
-                                    </span>
-                                </td>
                                 <td class="text-end rep-total-cell">
                                     Rp{{ number_format($order->total_harga, 0, ',', '.') }}
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="text-center text-muted py-4">
+                                <td colspan="6" class="text-center text-muted py-4">
                                     Belum ada data transaksi pada periode ini.
                                 </td>
                             </tr>

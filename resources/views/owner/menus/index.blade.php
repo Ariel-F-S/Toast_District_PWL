@@ -95,6 +95,15 @@
         animation: ownerHeroEntrance 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
 
+    .owner-hero-sub {
+        color: var(--td-soft-cream);
+        font-size: 14px;
+    }
+
+    .owner-hero-content {
+        z-index: 2;
+    }
+
     .btn-owner-amber {
         position: relative;
         overflow: hidden;
@@ -197,6 +206,10 @@
         box-shadow: 0 0 0 0.2rem rgba(200, 125, 75, 0.2);
     }
 
+    .owner-alert-list {
+        font-size: 13.5px;
+    }
+
     .owner-table thead th {
         background-color: #24140C !important;
         color: var(--td-amber) !important;
@@ -226,6 +239,29 @@
         border-radius: 14px;
         border: 1.5px solid #E3D3C0;
         transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .owner-thumb-placeholder {
+        width: 54px;
+        height: 54px;
+        background-color: #EFE4D4;
+        color: var(--td-caramel);
+    }
+
+    .owner-menu-title {
+        color: var(--td-espresso);
+    }
+
+    .owner-menu-desc {
+        max-width: 260px;
+    }
+
+    .owner-price-text {
+        color: var(--td-caramel);
+    }
+
+    .owner-stock-text {
+        color: var(--td-espresso);
     }
 
     .badge-owner-sweet {
@@ -277,8 +313,11 @@
         border-color: #9A3F26;
     }
 
+    /* =========================================
+       3. MODAL TAMBAH & EDIT MENU (INPUT WARM CREAM)
+       ========================================= */
     .owner-modal-content {
-        background: #24140C;
+        background: linear-gradient(160deg, #2C1B12 0%, #1A0F0A 100%);
         color: var(--td-cream);
         border: 1.5px solid rgba(242, 176, 107, 0.45);
         border-radius: 24px;
@@ -286,20 +325,49 @@
     }
 
     .owner-modal-content .form-label {
-        color: var(--td-soft-cream);
+        color: var(--td-amber);
+        font-weight: 700;
+        margin-bottom: 6px;
     }
 
     .owner-modal-content .form-control,
     .owner-modal-content .form-select {
-        background: #1A0F0A;
-        color: var(--td-cream);
-        border: 1.5px solid rgba(242, 176, 107, 0.28);
+        background-color: var(--td-cream);
+        color: var(--td-espresso);
+        border: 1.5px solid #D9C4AA;
+        border-radius: 12px;
+        font-weight: 600;
+    }
+
+    .owner-modal-content .form-control::placeholder,
+    .owner-modal-content textarea::placeholder {
+        color: #8C7665;
+        font-weight: 500;
+        opacity: 1;
     }
 
     .owner-modal-content .form-control:focus,
     .owner-modal-content .form-select:focus {
+        background-color: #FFFDF9;
+        color: var(--td-espresso);
         border-color: var(--td-amber);
-        box-shadow: 0 0 0 0.2rem rgba(242, 176, 107, 0.2);
+        box-shadow: 0 0 0 0.22rem rgba(242, 176, 107, 0.28);
+    }
+
+    .owner-modal-content input[type="file"]::file-selector-button {
+        background: linear-gradient(135deg, #2C1B12 0%, #1A0F0A 100%);
+        color: var(--td-amber);
+        border: none;
+        border-radius: 8px;
+        padding: 5px 12px;
+        margin-right: 10px;
+        font-weight: 700;
+        font-size: 12px;
+        cursor: pointer;
+    }
+
+    .owner-modal-hint {
+        color: var(--td-soft-cream);
     }
 </style>
 
@@ -307,12 +375,12 @@
 <section class="owner-hero-dark" id="ownerHeroDark">
     <div class="owner-hero-grid"></div>
     <div class="owner-hero-spotlight" id="ownerHeroSpotlight"></div>
-    <div class="container position-relative" style="z-index: 2;">
+    <div class="container position-relative owner-hero-content">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
             <div>
                 <p class="owner-kicker mb-2">TOAST.DISTRICT OWNER CONSOLE</p>
                 <h1 class="owner-heading mb-1">Kelola Menu &amp; Stok</h1>
-                <p class="mb-0" style="color: var(--td-soft-cream); font-size: 14px;">
+                <p class="mb-0 owner-hero-sub">
                     Atur daftar roti toast, harga jual, foto produk, dan ketersediaan stok harian.
                 </p>
             </div>
@@ -336,7 +404,7 @@
 
         @if ($errors->any())
             <div class="alert alert-danger alert-dismissible fade show rounded-4 border-0 shadow-sm mb-4" role="alert">
-                <ul class="mb-0 ps-3" style="font-size: 13.5px;">
+                <ul class="mb-0 ps-3 owner-alert-list">
                     @foreach ($errors->all() as $error)
                         <li>{{ $error }}</li>
                     @endforeach
@@ -404,14 +472,14 @@
                                     @if ($imgUrl)
                                         <img src="{{ $imgUrl }}" alt="{{ $menu->nama_menu }}" class="owner-thumb-img">
                                     @else
-                                        <div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 54px; height: 54px; background-color: #EFE4D4; color: var(--td-caramel);">
+                                        <div class="rounded-3 d-flex align-items-center justify-content-center owner-thumb-placeholder">
                                             <i class="bi bi-image fs-5"></i>
                                         </div>
                                     @endif
                                 </td>
                                 <td>
-                                    <div class="fw-bold" style="color: var(--td-espresso);">{{ $menu->nama_menu }}</div>
-                                    <small class="text-muted d-block text-truncate" style="max-width: 260px;">
+                                    <div class="fw-bold owner-menu-title">{{ $menu->nama_menu }}</div>
+                                    <small class="text-muted d-block text-truncate owner-menu-desc">
                                         {{ $menu->deskripsi ?? 'Tidak ada deskripsi' }}
                                     </small>
                                 </td>
@@ -420,10 +488,10 @@
                                         {{ $menu->kategori === 'manis' ? 'Sweet' : 'Salted' }}
                                     </span>
                                 </td>
-                                <td class="fw-bold" style="color: var(--td-caramel);">
+                                <td class="fw-bold owner-price-text">
                                     Rp{{ number_format($menu->harga, 0, ',', '.') }}
                                 </td>
-                                <td class="fw-bold" style="color: var(--td-espresso);">{{ $menu->stok }} pcs</td>
+                                <td class="fw-bold owner-stock-text">{{ $menu->stok }} pcs</td>
                                 <td>
                                     @if ($menu->stok == 0)
                                         <span class="badge bg-danger-subtle text-danger rounded-pill px-3 py-2 fw-bold">Habis</span>
@@ -460,34 +528,34 @@
                                             </div>
                                             <div class="modal-body">
                                                 <div class="mb-3">
-                                                    <label class="form-label small fw-semibold">Nama Menu</label>
+                                                    <label class="form-label small">Nama Menu</label>
                                                     <input type="text" name="nama_menu" value="{{ $menu->nama_menu }}" class="form-control" required>
                                                 </div>
                                                 <div class="row g-2 mb-3">
                                                     <div class="col-md-4">
-                                                        <label class="form-label small fw-semibold">Kategori</label>
+                                                        <label class="form-label small">Kategori</label>
                                                         <select name="kategori" class="form-select" required>
                                                             <option value="manis" {{ $menu->kategori === 'manis' ? 'selected' : '' }}>Sweet (Manis)</option>
                                                             <option value="asin" {{ $menu->kategori === 'asin' ? 'selected' : '' }}>Salted (Asin)</option>
                                                         </select>
                                                     </div>
                                                     <div class="col-md-4">
-                                                        <label class="form-label small fw-semibold">Harga (Rp)</label>
+                                                        <label class="form-label small">Harga (Rp)</label>
                                                         <input type="number" name="harga" value="{{ $menu->harga }}" min="0" class="form-control" required>
                                                     </div>
                                                     <div class="col-md-4">
-                                                        <label class="form-label small fw-semibold">Stok (pcs)</label>
+                                                        <label class="form-label small">Stok (pcs)</label>
                                                         <input type="number" name="stok" value="{{ $menu->stok }}" min="0" class="form-control" required>
                                                     </div>
                                                 </div>
                                                 <div class="mb-3">
-                                                    <label class="form-label small fw-semibold">Deskripsi</label>
+                                                    <label class="form-label small">Deskripsi</label>
                                                     <textarea name="deskripsi" rows="2" class="form-control">{{ $menu->deskripsi }}</textarea>
                                                 </div>
                                                 <div class="mb-2">
-                                                    <label class="form-label small fw-semibold">Ganti Foto Produk (Opsional)</label>
+                                                    <label class="form-label small">Ganti Foto Produk (Opsional)</label>
                                                     <input type="file" name="gambar" accept="image/*" class="form-control">
-                                                    <small style="color: var(--td-soft-cream);">Biarkan kosong jika tidak ingin mengganti foto.</small>
+                                                    <small class="owner-modal-hint">Biarkan kosong jika tidak ingin mengganti foto.</small>
                                                 </div>
                                             </div>
                                             <div class="modal-footer border-top-0 pt-0">
@@ -524,32 +592,32 @@
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold">Nama Menu</label>
+                        <label class="form-label small">Nama Menu</label>
                         <input type="text" name="nama_menu" class="form-control" placeholder="Contoh: Choco Crunchy Toast" required>
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-md-4">
-                            <label class="form-label small fw-semibold">Kategori</label>
+                            <label class="form-label small">Kategori</label>
                             <select name="kategori" class="form-select" required>
                                 <option value="manis">Sweet (Manis)</option>
                                 <option value="asin">Salted (Asin)</option>
                             </select>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label small fw-semibold">Harga (Rp)</label>
+                            <label class="form-label small">Harga (Rp)</label>
                             <input type="number" name="harga" min="0" class="form-control" placeholder="10000" required>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label small fw-semibold">Stok Awal</label>
+                            <label class="form-label small">Stok Awal</label>
                             <input type="number" name="stok" min="0" value="20" class="form-control" required>
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold">Deskripsi</label>
+                        <label class="form-label small">Deskripsi</label>
                         <textarea name="deskripsi" rows="2" class="form-control" placeholder="Isian roti panggang..."></textarea>
                     </div>
                     <div class="mb-2">
-                        <label class="form-label small fw-semibold">Foto Produk</label>
+                        <label class="form-label small">Foto Produk</label>
                         <input type="file" name="gambar" accept="image/*" class="form-control">
                     </div>
                 </div>

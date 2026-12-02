@@ -5,57 +5,285 @@
 @section('content')
 
 <style>
+    :root {
+        --td-espresso: #1A0F0A;
+        --td-roast: #2C1B12;
+        --td-caramel: #C87D4B;
+        --td-amber: #F2B06B;
+        --td-cream: #F8F3EA;
+        --td-soft-cream: #CBBBA8;
+    }
+
+    body {
+        background-color: var(--td-espresso) !important;
+        color: var(--td-cream);
+    }
+
+    @keyframes clientOrdHeroEntrance {
+        0% {
+            opacity: 0;
+            transform: translateY(28px) scale(0.98);
+        }
+        100% {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    @keyframes clientOrdCtaPulse {
+        0% { box-shadow: 0 0 0 0 rgba(242, 176, 107, 0.72); }
+        70% { box-shadow: 0 0 0 16px rgba(242, 176, 107, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(242, 176, 107, 0); }
+    }
+
+    @keyframes clientOrdShineSweep {
+        0% { left: -120%; }
+        35%, 100% { left: 160%; }
+    }
+
+    /* =========================================
+       1. HEADER DARK LUXURY
+       ========================================= */
+    .client-ord-hero-dark {
+        position: relative;
+        background: radial-gradient(circle at 50% 25%, #442718 0%, #24140C 58%, var(--td-espresso) 100%);
+        color: var(--td-cream);
+        padding: 48px 0 40px;
+        border-bottom: 1px solid rgba(242, 176, 107, 0.16);
+        overflow: hidden;
+    }
+
+    .client-ord-hero-grid {
+        position: absolute;
+        inset: -15%;
+        background-image:
+            linear-gradient(rgba(242, 176, 107, 0.06) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(242, 176, 107, 0.06) 1px, transparent 1px);
+        background-size: 52px 52px;
+        pointer-events: none;
+    }
+
+    .client-ord-hero-spotlight {
+        position: absolute;
+        width: 480px;
+        height: 480px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(200, 125, 75, 0.32) 0%, rgba(26, 15, 10, 0) 70%);
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        transition: left 0.14s ease-out, top 0.14s ease-out;
+    }
+
+    .client-ord-kicker {
+        color: var(--td-amber);
+        letter-spacing: 2.5px;
+        font-size: 12px;
+        font-weight: 800;
+        text-transform: uppercase;
+    }
+
+    .client-ord-heading {
+        font-family: Georgia, 'Times New Roman', serif;
+        font-size: clamp(2.1rem, 4.5vw, 3.1rem);
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        background: linear-gradient(180deg, #FFF8EE 15%, #C87D4B 95%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        line-height: 1.08;
+        animation: clientOrdHeroEntrance 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .client-ord-subtitle {
+        color: var(--td-soft-cream);
+        font-size: 14px;
+    }
+
+    .btn-client-ord-amber {
+        position: relative;
+        overflow: hidden;
+        background: linear-gradient(135deg, var(--td-amber) 0%, var(--td-caramel) 100%);
+        color: var(--td-espresso) !important;
+        border: none;
+        border-radius: 50px;
+        padding: 10px 24px;
+        font-size: 13.5px;
+        font-weight: 800;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        animation: clientOrdCtaPulse 2.4s infinite;
+        transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .btn-client-ord-amber::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: -120%;
+        width: 55%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+        transform: skewX(-25deg);
+        animation: clientOrdShineSweep 2.8s infinite;
+    }
+
+    .btn-client-ord-amber:hover {
+        transform: translateY(-2px) scale(1.04);
+    }
+
+    /* =========================================
+       2. KARTU RIWAYAT PESANAN
+       ========================================= */
+    .client-ord-page-wrap {
+        background: var(--td-cream);
+        color: var(--td-espresso);
+        min-height: 76vh;
+        padding: 46px 0 76px;
+    }
+
+    .client-ord-card {
+        position: relative;
+        background: #FFFFFF;
+        border: 1.5px solid #E3D3C0;
+        border-radius: 22px;
+        padding: 22px;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        overflow: hidden;
+        box-shadow: 0 12px 28px rgba(26, 15, 10, 0.06);
+        transform-style: preserve-3d;
+        transition: transform 0.18s ease-out, box-shadow 0.3s ease, border-color 0.3s ease;
+    }
+
+    .client-ord-card:hover {
+        border-color: var(--td-caramel);
+        box-shadow: 0 18px 34px rgba(26, 15, 10, 0.13);
+    }
+
+    .client-ord-card-sheen {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(240px circle at var(--gx, 50%) var(--gy, 50%), rgba(242, 176, 107, 0.24), transparent 65%);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s ease;
+    }
+
+    .client-ord-card:hover .client-ord-card-sheen {
+        opacity: 1;
+    }
+
+    .client-ord-code {
+        font-weight: 800;
+        color: var(--td-espresso);
+    }
+
+    .client-ord-meta-label {
+        color: #7D6C5E;
+    }
+
+    .client-ord-items-box {
+        border-top: 1px dashed #E3D3C0;
+        border-bottom: 1px dashed #E3D3C0;
+        padding: 10px 0;
+        margin: 12px 0 14px;
+        font-size: 13px;
+        color: var(--td-espresso);
+    }
+
+    .client-ord-item-subtotal {
+        font-weight: 700;
+        color: var(--td-caramel);
+    }
+
+    .client-ord-total-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-weight: 800;
+        color: var(--td-espresso);
+    }
+
+    .client-ord-total-amount {
+        font-size: 1.1rem;
+        color: var(--td-caramel);
+    }
+
+    .client-ord-empty-card {
+        background: #FFFFFF;
+        border: 1.5px solid #E3D3C0;
+        border-radius: 22px;
+        padding: 48px 24px;
+        text-align: center;
+        color: #7D6C5E;
+        box-shadow: 0 12px 28px rgba(26, 15, 10, 0.06);
+    }
+
     .status-menunggu {
         background: #fef3c7;
         color: #b45309;
         border: 1px solid #fde68a;
+        font-weight: 800;
     }
 
     .status-siap {
         background: #dbeafe;
         color: #1d4ed8;
         border: 1px solid #bfdbfe;
+        font-weight: 800;
     }
 
     .status-selesai {
         background: #dcfce7;
         color: #15803d;
         border: 1px solid #bbf7d0;
+        font-weight: 800;
     }
 
     .status-batal {
         background: #fee2e2;
         color: #b91c1c;
         border: 1px solid #fecaca;
+        font-weight: 800;
     }
 
     .status-default {
         background: #f5e3d6;
         color: #9a5738;
         border: 1px solid #ebd1bf;
+        font-weight: 800;
     }
 </style>
 
-<section style="background:#f8f5ef;min-height:100vh;padding:45px 0 70px;">
-    <div class="container">
-        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
+<!-- HEADER HERO -->
+<section class="client-ord-hero-dark" id="clientOrdHeroDark">
+    <div class="client-ord-hero-grid"></div>
+    <div class="client-ord-hero-spotlight" id="clientOrdHeroSpotlight"></div>
+    <div class="container position-relative z-2">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3">
             <div>
-                <p class="text-uppercase fw-bold mb-2" style="letter-spacing:2.5px;font-size:12px;color:#8b7565;">
-                    TOAST.DISTRICT CLIENT ORDERS
-                </p>
-                <h1 class="fw-bold mb-1" style="color:#30251f;letter-spacing:1.5px;">PESANAN SAYA</h1>
-                <p class="text-muted mb-0">
+                <p class="client-ord-kicker mb-2">TOAST.DISTRICT CLIENT ORDERS</p>
+                <h1 class="client-ord-heading mb-1">PESANAN SAYA</h1>
+                <p class="client-ord-subtitle mb-0">
                     Pantau status pesanan kamu di sini (diperbarui langsung oleh kasir).
                 </p>
             </div>
             <div>
-                <a href="{{ route('pelanggan.order') }}" class="btn btn-toast">
-                    <i class="bi bi-plus-circle me-1"></i> Pesan Lagi
+                <a href="{{ route('pelanggan.order') }}" class="btn-client-ord-amber">
+                    <i class="bi bi-plus-circle-fill"></i> Pesan Lagi
                 </a>
             </div>
         </div>
+    </div>
+</section>
 
-        <hr style="border-top:1px solid #d9cec1;margin-bottom:24px;">
+<section class="client-ord-page-wrap">
+    <div class="container">
 
         @php
             // Mengurutkan pesanan: Menunggu (1) -> Siap/Diproses (2) -> Selesai (3) -> Dibatalkan (4)
@@ -87,7 +315,7 @@
                     $items = $detailsByOrder[$order->id] ?? [];
                     $status = strtolower($order->status_pesanan);
                     $rawWaktu = $order->created_at ?? $order->tanggal_transaksi ?? null;
-                    $waktuOrder = $rawWaktu ? \Carbon\Carbon::parse($rawWaktu) : null;
+                    $waktuOrder = $rawWaktu ? \Carbon\Carbon::parse($rawWaktu)->timezone('Asia/Jakarta') : null;
 
                     $badgeClass = match (true) {
                         str_contains($status, 'menunggu'),
@@ -107,56 +335,56 @@
                     };
                 @endphp
                 <div class="col-md-6 col-lg-4">
-                    <div class="p-4 h-100 d-flex flex-column justify-content-between"
-                         style="background:#fffdf9;border:1px solid #eee5da;border-radius:18px;box-shadow:0 8px 22px rgba(76,52,34,0.05);">
-                        <div>
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <strong style="color:#30251f;">{{ $order->kode_pesanan }}</strong>
+                    <div class="client-ord-card js-client-ord-tilt">
+                        <div class="client-ord-card-sheen"></div>
+                        <div class="position-relative z-1">
+                            <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                                <span class="client-ord-code">{{ $order->kode_pesanan }}</span>
                                 <span class="badge rounded-pill px-3 py-2 {{ $badgeClass }}">
                                     {{ strtoupper(str_replace('_', ' ', $order->status_pesanan)) }}
                                 </span>
                             </div>
 
                             <div class="small mb-1">
-                                <span class="text-muted">Pemesan:</span>
+                                <span class="client-ord-meta-label">Pemesan:</span>
                                 <strong>{{ $order->nama_pemesan }}</strong>
                             </div>
                             <div class="small mb-1">
-                                <span class="text-muted">Pengambilan:</span>
+                                <span class="client-ord-meta-label">Pengambilan:</span>
                                 <span>{{ $order->metode_pengambilan === 'dine_in' ? 'Dine-In' : 'Pick-Up (Ambil Sendiri)' }}</span>
                             </div>
                             <div class="small mb-1">
-                                <span class="text-muted">Pembayaran:</span>
+                                <span class="client-ord-meta-label">Pembayaran:</span>
                                 <strong>{{ strtoupper($order->jenis_pembayaran ?? 'qris') }}</strong>
                             </div>
                             <div class="small mb-1">
-                                <span class="text-muted">Tanggal:</span>
-                                <strong>{{ $waktuOrder ? $waktuOrder->timezone('Asia/Jakarta')->translatedFormat('d M Y') : '-' }}</strong>
+                                <span class="client-ord-meta-label">Tanggal:</span>
+                                <strong>{{ $waktuOrder ? $waktuOrder->translatedFormat('d M Y') : '-' }}</strong>
                             </div>
-                            <div class="small mb-3">
-                                <span class="text-muted">Waktu:</span>
-                                <strong>{{ $waktuOrder ? $waktuOrder->timezone('Asia/Jakarta')->format('H:i') . ' WIB' : '-' }}</strong>
+                            <div class="small mb-2">
+                                <span class="client-ord-meta-label">Waktu:</span>
+                                <strong>{{ $waktuOrder ? $waktuOrder->format('H:i') . ' WIB' : '-' }}</strong>
                             </div>
 
-                            <div class="border-top border-bottom py-2 mb-3 small">
+                            <div class="client-ord-items-box">
                                 @foreach($items as $detail)
                                     <div class="d-flex justify-content-between mb-1">
                                         <span>{{ $detail->jumlah }}x {{ $detail->nama_menu }}</span>
-                                        <span class="fw-semibold">Rp{{ number_format($detail->subtotal, 0, ',', '.') }}</span>
+                                        <span class="client-ord-item-subtotal">Rp{{ number_format($detail->subtotal, 0, ',', '.') }}</span>
                                     </div>
                                 @endforeach
                             </div>
                         </div>
 
-                        <div class="d-flex justify-content-between fw-bold" style="color:#30251f;">
+                        <div class="client-ord-total-row position-relative z-1">
                             <span>Total</span>
-                            <span>Rp{{ number_format($order->total_harga, 0, ',', '.') }}</span>
+                            <span class="client-ord-total-amount">Rp{{ number_format($order->total_harga, 0, ',', '.') }}</span>
                         </div>
                     </div>
                 </div>
             @empty
                 <div class="col-12">
-                    <div class="p-5 text-center text-muted" style="background:#fffdf9;border:1px solid #eee5da;border-radius:18px;">
+                    <div class="client-ord-empty-card">
                         Kamu belum punya pesanan. Klik <strong>Pesan Lagi</strong> untuk mulai memesan.
                     </div>
                 </div>
@@ -164,5 +392,37 @@
         </div>
     </div>
 </section>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const heroEl = document.getElementById('clientOrdHeroDark');
+        const spotlightEl = document.getElementById('clientOrdHeroSpotlight');
+        if (heroEl && spotlightEl) {
+            heroEl.addEventListener('mousemove', function (e) {
+                const rect = heroEl.getBoundingClientRect();
+                spotlightEl.style.left = `${e.clientX - rect.left}px`;
+                spotlightEl.style.top = `${e.clientY - rect.top}px`;
+            });
+        }
+
+        document.querySelectorAll('.js-client-ord-tilt').forEach(function (card) {
+            card.addEventListener('mousemove', function (e) {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const rotY = ((x / rect.width) - 0.5) * 8;
+                const rotX = -((y / rect.height) - 0.5) * 8;
+
+                card.style.setProperty('--gx', `${x}px`);
+                card.style.setProperty('--gy', `${y}px`);
+                card.style.transform = `perspective(900px) rotateX(${rotX}deg) rotateY(${rotY}deg) translateY(-3px)`;
+            });
+
+            card.addEventListener('mouseleave', function () {
+                card.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) translateY(0)';
+            });
+        });
+    });
+</script>
 
 @endsection

@@ -298,8 +298,11 @@
         border-color: #9A3F26;
     }
 
+    /* =========================================
+       3. MODAL TAMBAH & EDIT PENGGUNA (INPUT WARM CREAM)
+       ========================================= */
     .user-modal-content {
-        background: #24140C;
+        background: linear-gradient(160deg, #2C1B12 0%, #1A0F0A 100%);
         color: var(--td-cream);
         border: 1.5px solid rgba(242, 176, 107, 0.45);
         border-radius: 24px;
@@ -315,28 +318,41 @@
     }
 
     .user-modal-content .form-label {
-        color: var(--td-soft-cream);
+        color: var(--td-amber);
         font-size: 13px;
+        font-weight: 700;
+        margin-bottom: 6px;
     }
 
     .user-modal-content .form-control,
     .user-modal-content .form-select {
-        background: #1A0F0A;
-        color: var(--td-cream);
-        border: 1.5px solid rgba(242, 176, 107, 0.28);
+        background-color: var(--td-cream);
+        color: var(--td-espresso);
+        border: 1.5px solid #D9C4AA;
         border-radius: 12px;
         padding: 9px 14px;
         font-size: 14px;
+        font-weight: 600;
+    }
+
+    .user-modal-content .form-control::placeholder,
+    .user-modal-content textarea::placeholder {
+        color: #8C7665;
+        font-weight: 500;
+        opacity: 1;
     }
 
     .user-modal-content .form-control:focus,
     .user-modal-content .form-select:focus {
+        background-color: #FFFDF9;
+        color: var(--td-espresso);
         border-color: var(--td-amber);
-        box-shadow: 0 0 0 0.2rem rgba(242, 176, 107, 0.2);
+        box-shadow: 0 0 0 0.22rem rgba(242, 176, 107, 0.28);
     }
 
     .user-modal-hint {
         color: var(--td-soft-cream);
+        font-weight: 500;
     }
 </style>
 
@@ -471,20 +487,20 @@
                                             @method('PUT')
                                             <div class="modal-body p-4">
                                                 <div class="mb-3">
-                                                    <label class="form-label fw-medium">Nama Lengkap</label>
+                                                    <label class="form-label">Nama Lengkap</label>
                                                     <input type="text" name="nama" value="{{ $user->nama }}" class="form-control" required>
                                                 </div>
                                                 <div class="mb-3">
-                                                    <label class="form-label fw-medium">Email</label>
+                                                    <label class="form-label">Email</label>
                                                     <input type="email" name="email" value="{{ $user->email }}" class="form-control" required>
                                                 </div>
                                                 <div class="row g-3 mb-3">
                                                     <div class="col-sm-6">
-                                                        <label class="form-label fw-medium">No. HP</label>
+                                                        <label class="form-label">No. HP</label>
                                                         <input type="text" name="no_hp" value="{{ $user->no_hp }}" class="form-control" required>
                                                     </div>
                                                     <div class="col-sm-6">
-                                                        <label class="form-label fw-medium">Role Akun</label>
+                                                        <label class="form-label">Role Akun</label>
                                                         <select name="role" class="form-select" required>
                                                             <option value="owner" {{ $user->role == 'owner' ? 'selected' : '' }}>Owner</option>
                                                             <option value="kasir" {{ $user->role == 'kasir' ? 'selected' : '' }}>Kasir</option>
@@ -493,11 +509,11 @@
                                                     </div>
                                                 </div>
                                                 <div class="mb-3">
-                                                    <label class="form-label fw-medium">Alamat</label>
+                                                    <label class="form-label">Alamat</label>
                                                     <textarea name="alamat" rows="2" class="form-control" required>{{ $user->alamat }}</textarea>
                                                 </div>
                                                 <div class="mb-0">
-                                                    <label class="form-label fw-medium">Password Baru <small class="user-modal-hint">(Kosongkan jika tidak diubah)</small></label>
+                                                    <label class="form-label">Password Baru <small class="user-modal-hint">(Kosongkan jika tidak diubah)</small></label>
                                                     <input type="password" name="password" class="form-control" placeholder="Minimal 6 karakter">
                                                 </div>
                                             </div>
@@ -533,20 +549,20 @@
                 @csrf
                 <div class="modal-body p-4">
                     <div class="mb-3">
-                        <label class="form-label fw-medium">Nama Lengkap</label>
+                        <label class="form-label">Nama Lengkap</label>
                         <input type="text" name="nama" class="form-control" placeholder="Nama kasir / pelanggan" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label fw-medium">Email</label>
+                        <label class="form-label">Email</label>
                         <input type="email" name="email" class="form-control" placeholder="email@toastdistrict.com" required>
                     </div>
                     <div class="row g-3 mb-3">
                         <div class="col-sm-6">
-                            <label class="form-label fw-medium">No. HP</label>
+                            <label class="form-label">No. HP</label>
                             <input type="text" name="no_hp" class="form-control" placeholder="08xxxxxxxxxx" required>
                         </div>
                         <div class="col-sm-6">
-                            <label class="form-label fw-medium">Role Akun</label>
+                            <label class="form-label">Role Akun</label>
                             <select name="role" class="form-select" required>
                                 <option value="kasir">Kasir</option>
                                 <option value="pelanggan">Pelanggan</option>
@@ -555,11 +571,11 @@
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label fw-medium">Alamat</label>
+                        <label class="form-label">Alamat</label>
                         <textarea name="alamat" rows="2" class="form-control" placeholder="Alamat lengkap" required></textarea>
                     </div>
                     <div class="mb-0">
-                        <label class="form-label fw-medium">Password</label>
+                        <label class="form-label">Password</label>
                         <input type="password" name="password" class="form-control" placeholder="Minimal 6 karakter" required>
                     </div>
                 </div>

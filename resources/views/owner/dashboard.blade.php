@@ -354,7 +354,6 @@
                             <th>Jenis</th>
                             <th>Pembayaran</th>
                             <th>Total</th>
-                            <th>Status</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -365,11 +364,6 @@
                                 <td class="dash-meta-cell">{{ $order->jenis_pesanan }}</td>
                                 <td class="dash-meta-cell">{{ str_replace('_', ' ', $order->jenis_pembayaran) }}</td>
                                 <td class="dash-total-cell">Rp{{ number_format($order->total_harga, 0, ',', '.') }}</td>
-                                <td>
-                                    <span class="dash-status-badge">
-                                        {{ str_replace('_', ' ', $order->status_pembayaran) }}
-                                    </span>
-                                </td>
                             </tr>
                         @empty
                             <tr>
