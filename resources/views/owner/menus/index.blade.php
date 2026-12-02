@@ -42,7 +42,7 @@
                     <input type="text" id="ownerMenuSearchInput" name="search" value="{{ request('search') }}" class="form-control rounded-3" placeholder="Cari nama menu toast..." autocomplete="off">
                 </div>
                 <div class="col-md-4">
-                    <select id="ownerMenuCategorySelect" name="kategori" class="form-select rounded-3">
+                    <select name="kategori" class="form-select rounded-3" onchange="this.form.submit()">
                         <option value="all">Semua Kategori</option>
                         <option value="manis" {{ request('kategori') === 'manis' ? 'selected' : '' }}>Sweet Toast (Manis)</option>
                         <option value="asin" {{ request('kategori') === 'asin' ? 'selected' : '' }}>Salted Toast (Asin)</option>
