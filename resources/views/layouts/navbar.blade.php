@@ -1,41 +1,173 @@
 <!-- NAVBAR -->
-<nav class="navbar navbar-expand-lg sticky-top">
+@php
+    $homeBrandUrl = url('/');
+    if (auth()->check()) {
+        if (Auth::user()->role === 'owner') {
+            $homeBrandUrl = route('dashboard');
+        } elseif (Auth::user()->role === 'kasir') {
+            $homeBrandUrl = route('kasir.index');
+        }
+    }
+@endphp
+
+<style>
+    .navbar-toast-luxury {
+        background-color: rgba(26, 15, 10, 0.94) !important;
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border-bottom: 1px solid rgba(242, 176, 107, 0.18);
+        padding: 14px 0;
+        z-index: 1050;
+    }
+
+    .navbar-toast-luxury .navbar-brand {
+        font-family: 'Playfair Display', Georgia, serif;
+        font-size: 24px;
+        font-weight: 700;
+        color: #F8F3EA !important;
+        letter-spacing: -0.3px;
+    }
+
+    .navbar-toast-luxury .navbar-brand span {
+        color: #F2B06B;
+    }
+
+    .navbar-toast-luxury .brand-logo-wrap {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #F8F3EA;
+        border: 2px solid #F2B06B;
+        overflow: hidden;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .navbar-toast-luxury .brand-logo-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .navbar-toast-luxury .nav-link {
+        color: rgba(248, 243, 234, 0.82) !important;
+        font-size: 14px;
+        font-weight: 500;
+        padding: 8px 14px !important;
+        margin: 0 4px;
+        border-radius: 50px;
+        transition: all 0.25s ease;
+    }
+
+    .navbar-toast-luxury .nav-link:hover {
+        color: #F2B06B !important;
+        background: rgba(242, 176, 107, 0.08);
+    }
+
+    .navbar-toast-luxury .nav-link.active {
+        color: #F2B06B !important;
+        font-weight: 700;
+        background: rgba(242, 176, 107, 0.14);
+    }
+
+    .navbar-toast-luxury .navbar-toggler {
+        border-color: rgba(242, 176, 107, 0.45);
+        padding: 6px 10px;
+    }
+
+    .navbar-toast-luxury .navbar-toggler:focus {
+        box-shadow: 0 0 0 0.2rem rgba(242, 176, 107, 0.25);
+    }
+
+    .navbar-toast-luxury .btn-nav-amber {
+        background: linear-gradient(135deg, #F2B06B, #C87D4B);
+        color: #1A0F0A !important;
+        border: none;
+        border-radius: 50px;
+        padding: 9px 22px;
+        font-size: 13.5px;
+        font-weight: 700;
+        box-shadow: 0 6px 18px rgba(200, 125, 75, 0.28);
+        transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .navbar-toast-luxury .btn-nav-amber:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 10px 22px rgba(242, 176, 107, 0.38);
+    }
+
+    .navbar-toast-luxury .dropdown-menu {
+        background-color: #24140C;
+        border: 1px solid rgba(242, 176, 107, 0.28);
+        border-radius: 16px;
+        min-width: 220px;
+        padding: 8px;
+        box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55);
+    }
+
+    .navbar-toast-luxury .dropdown-item {
+        color: #F8F3EA;
+        border-radius: 10px;
+        font-size: 13.5px;
+        transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .navbar-toast-luxury .dropdown-item:hover {
+        background-color: rgba(242, 176, 107, 0.14);
+        color: #F2B06B;
+    }
+
+    .navbar-toast-luxury .dropdown-divider {
+        border-color: rgba(248, 243, 234, 0.12);
+    }
+</style>
+
+<nav class="navbar navbar-expand-lg navbar-dark navbar-toast-luxury sticky-top">
     <div class="container">
 
-        <a class="navbar-brand" href="{{ url('/') }}">
-            toast<span>.district</span>
+        <a class="navbar-brand d-inline-flex align-items-center gap-2" href="{{ $homeBrandUrl }}">
+            <span class="brand-logo-wrap">
+                <img src="{{ asset('images/logo-toast.png') }}" alt="Logo Toast.district">
+            </span>
+            <span>toast<span>.district</span></span>
         </a>
 
         <button class="navbar-toggler" type="button"
-            data-bs-toggle="collapse"
-            data-bs-target="#navbarToast">
+                data-bs-toggle="collapse"
+                data-bs-target="#navbarToast"
+                aria-controls="navbarToast"
+                aria-expanded="false"
+                aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
         </button>
 
         <div class="collapse navbar-collapse" id="navbarToast">
 
-            <ul class="navbar-nav mx-auto">
+            <ul class="navbar-nav mx-auto my-2 my-lg-0">
                 @auth
                     @if (Auth::user()->role === 'owner')
                         <li class="nav-item">
-                            <a class="nav-link {{ request()->is('dashboard') ? 'active' : '' }}" href="{{ url('/dashboard') }}">Dashboard</a>
+                            <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}">Dashboard</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link {{ request()->is('owner/users*') ? 'active' : '' }}" href="{{ route('owner.users.index') }}">Kelola User</a>
+                            <a class="nav-link {{ request()->routeIs('owner.users.*') ? 'active' : '' }}" href="{{ route('owner.users.index') }}">Kelola User</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link {{ request()->is('owner/menus*') ? 'active' : '' }}" href="{{ url('/owner/menus') }}">Kelola Menu</a>
+                            <a class="nav-link {{ request()->routeIs('owner.menus.*') ? 'active' : '' }}" href="{{ route('owner.menus.index') }}">Kelola Menu</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link {{ request()->is('owner/laporan*') ? 'active' : '' }}" href="{{ url('/owner/laporan') }}">Laporan</a>
+                            <a class="nav-link {{ request()->routeIs('owner.laporan.*') ? 'active' : '' }}" href="{{ route('owner.laporan.index') }}">Laporan</a>
                         </li>
 
                     @elseif (Auth::user()->role === 'kasir')
                         <li class="nav-item">
-                            <a class="nav-link {{ request()->is('kasir*') ? 'active' : '' }}" href="{{ url('/kasir') }}">Kasir POS</a>
+                            <a class="nav-link {{ request()->routeIs('kasir.*') ? 'active' : '' }}" href="{{ route('kasir.index') }}">Kasir POS</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link {{ request()->is('pesanan*') ? 'active' : '' }}" href="{{ url('/pesanan') }}">Pesanan Masuk</a>
+                            <a class="nav-link {{ request()->routeIs('pesanan.*') ? 'active' : '' }}" href="{{ route('pesanan.index') }}">Pesanan Masuk</a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link {{ request()->is('menu*') ? 'active' : '' }}" href="{{ url('/menu') }}">Lihat Katalog</a>
@@ -50,10 +182,10 @@
                             <a class="nav-link {{ request()->is('menu*') ? 'active' : '' }}" href="{{ url('/menu') }}">Our Menu</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link {{ request()->is('pelanggan/order*') ? 'active' : '' }}" href="{{ route('pelanggan.order') }}">Pesan Mandiri</a>
+                            <a class="nav-link {{ request()->routeIs('pelanggan.order') || request()->routeIs('pesanan.create') ? 'active' : '' }}" href="{{ route('pelanggan.order') }}">Pesan Mandiri</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link {{ request()->is('pelanggan/pesanan*') ? 'active' : '' }}" href="{{ route('pelanggan.pesanan') }}">Pesanan Saya</a>
+                            <a class="nav-link {{ request()->routeIs('pelanggan.pesanan') ? 'active' : '' }}" href="{{ route('pelanggan.pesanan') }}">Pesanan Saya</a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link {{ request()->is('sponsorship*') ? 'active' : '' }}" href="{{ url('/sponsorship') }}">Sponsorship</a>
@@ -74,29 +206,30 @@
             </ul>
 
             <!-- AUTH BUTTONS -->
-            <div class="d-flex align-items-center gap-2 mt-3 mt-lg-0">
+            <div class="d-flex align-items-center gap-2 mt-2 mt-lg-0">
                 @guest
-                    <a href="{{ url('/login') }}" class="btn btn-toast-outline">
+                    <a href="{{ url('/login') }}" class="btn btn-nav-amber">
                         Login/Register
                     </a>
                 @endguest
 
                 @auth
                     <div class="dropdown">
-                        <button class="btn btn-toast dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="bi bi-person-circle me-1"></i> {{ Auth::user()->nama ?? Auth::user()->name ?? 'Akun' }}
+                        <button class="btn btn-nav-amber dropdown-toggle d-inline-flex align-items-center gap-1" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-person-circle"></i>
+                            <span>{{ Auth::user()->nama ?? Auth::user()->name ?? 'Akun' }}</span>
                         </button>
-                        <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm" style="background-color: #fffdf9; border-radius: 14px; min-width: 210px;">
+                        <ul class="dropdown-menu dropdown-menu-end">
                             <li class="px-3 py-2">
-                                <small class="text-muted d-block" style="font-size: 11px;">Login sebagai</small>
-                                <span class="badge rounded-pill text-uppercase" style="background-color: #F3EAE0; color: var(--brown); font-size: 10px;">
+                                <small class="d-block" style="color: #CBBBA8; font-size: 11px;">Login sebagai</small>
+                                <span class="badge rounded-pill text-uppercase mt-1" style="background-color: rgba(242, 176, 107, 0.18); color: #F2B06B; font-size: 10px;">
                                     {{ Auth::user()->role }}
                                 </span>
                             </li>
                             @if (!in_array(Auth::user()->role, ['owner', 'kasir'], true))
                                 <li>
                                     <a class="dropdown-item py-2" href="{{ route('pelanggan.pesanan') }}">
-                                        <i class="bi bi-receipt me-2"></i>Pesanan Saya
+                                        <i class="bi bi-receipt me-2" style="color: #F2B06B;"></i>Pesanan Saya
                                     </a>
                                 </li>
                             @endif
@@ -104,7 +237,7 @@
                             <li>
                                 <form action="{{ route('logout') }}" method="POST">
                                     @csrf
-                                    <button type="submit" class="dropdown-item py-2 text-danger">
+                                    <button type="submit" class="dropdown-item py-2 text-danger fw-semibold">
                                         <i class="bi bi-box-arrow-right me-2"></i>Logout
                                     </button>
                                 </form>
