@@ -161,48 +161,67 @@
     </main>
 
     <!-- FOOTER -->
-    <footer class="footer">
-        <div class="container">
+    <footer id="outlet-kami" class="luxury-footer">
+        <div class="footer-amber-glow"></div>
 
-            <div class="row gy-4">
+        <div class="container position-relative" style="z-index: 2;">
+            <div class="row g-4 justify-content-between align-items-start">
+                <div class="col-lg-6">
+                    <div class="row g-4">
+                        <div class="col-6 col-sm-4">
+                            <h6 class="fw-bold mb-3" style="color: var(--td-amber);">Menu</h6>
+                            <ul class="list-unstyled small d-flex flex-column gap-2" style="color: var(--td-soft-cream);">
+                                <li><a href="{{ url('/#menu-pilihan') }}" class="text-decoration-none text-reset">Top 3 Best Seller</a></li>
+                                <li><a href="{{ url('/#rating-pelanggan') }}" class="text-decoration-none text-reset">Rating Pelanggan</a></li>
+                                <li><a href="{{ url('/#profil-perusahaan') }}" class="text-decoration-none text-reset">Profil Usaha</a></li>
+                            </ul>
+                        </div>
 
-                <div class="col-md-5">
-                    <div class="footer-brand">
-                        toast.district
+                        <div class="col-6 col-sm-4">
+                            <h6 class="fw-bold mb-3" style="color: var(--td-amber);">Layanan</h6>
+                            <ul class="list-unstyled small d-flex flex-column gap-2" style="color: var(--td-soft-cream);">
+                                <li><a href="{{ $orderHref }}" class="text-decoration-none text-reset">Pesan Online</a></li>
+                                <li><a href="{{ url('/sponsorship') }}" class="text-decoration-none text-reset">Sponsorship</a></li>
+                                <li><a href="{{ $linkMapsOutlet }}" target="_blank" rel="noopener noreferrer" class="text-decoration-none text-reset">Google Maps</a></li>
+                            </ul>
+                        </div>
+
+                        <div class="col-12 col-sm-4">
+                            <h6 class="fw-bold mb-3" style="color: var(--td-amber);">Outlet</h6>
+                            <p class="small mb-1" style="color: var(--td-soft-cream);">{{ $alamatOutlet }}</p>
+                            <p class="small mb-0" style="color: var(--td-soft-cream);">{{ $jamBukaOutlet }}</p>
+                        </div>
                     </div>
-
-                    <p class="mt-3">
-                        A little toast, a lot of happiness.
-                        Bringing delicious moments to your everyday life.
-                    </p>
                 </div>
 
-                <div class="col-md-3">
-                    <h6 class="mb-3">Explore</h6>
-                    <p><a href="{{ url('/') }}">Home</a></p>
-                    <p><a href="{{ url('/menu') }}">Our Menu</a></p>
-                    <p><a href="{{ url('/sponsorship') }}">Sponsorship</a></p>
+                <div class="col-lg-5 text-lg-end">
+                    <h4 class="serif-section-title text-white h3 mb-3">
+                        Siap Menikmati Toast<br>Hangat Hari Ini?
+                    </h4>
+                    <div class="d-flex flex-wrap justify-content-lg-end gap-2">
+                        <a href="{{ $orderHref }}" class="btn-explosive-cta">
+                            <i class="bi bi-bag-check-fill"></i> Pesan Sekarang
+                        </a>
+                        <a href="https://wa.me/{{ $waNumber }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light rounded-pill px-4 py-2" style="font-size: 13.5px; border-color: rgba(248,243,234,0.35);">
+                            <i class="bi bi-whatsapp me-1"></i> WhatsApp
+                        </a>
+                    </div>
                 </div>
-
-                <div class="col-md-4">
-                    <h6 class="mb-3">Find Us</h6>
-                    <p>Toast.district</p>
-                    <p>Delicious toast, made with love.</p>
-                </div>
-
             </div>
 
-            <hr style="border-color: #806A58;">
+            <hr class="my-4" style="border-color: rgba(248, 243, 234, 0.14);">
 
-            <div class="text-center">
-                <p class="mb-0">
-                    &copy; {{ date('Y') }} Toast.district.
-                    All Rights Reserved.
-                </p>
+            <div class="d-flex flex-wrap justify-content-between align-items-center small" style="color: var(--td-soft-cream);">
+                <span>&copy; {{ date('Y') }} {{ $namaBrand }}. All rights reserved.</span>
+                <span>A Little Toast, A Lot of Happiness</span>
             </div>
 
+            <div class="footer-giant-word">
+                toast.district
+            </div>
         </div>
     </footer>
+
 
     <!-- Bootstrap Javascript -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
