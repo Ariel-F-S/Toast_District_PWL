@@ -5,127 +5,439 @@
 @section('content')
 
 <style>
+    :root {
+        --td-espresso: #1A0F0A;
+        --td-roast: #2C1B12;
+        --td-caramel: #C87D4B;
+        --td-amber: #F2B06B;
+        --td-cream: #F8F3EA;
+        --td-soft-cream: #CBBBA8;
+    }
+
+    body {
+        background-color: var(--td-espresso) !important;
+        color: var(--td-cream);
+    }
+
+    @keyframes repHeroEntrance {
+        0% {
+            opacity: 0;
+            transform: translateY(28px) scale(0.98);
+        }
+        100% {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    @keyframes repCtaPulse {
+        0% { box-shadow: 0 0 0 0 rgba(242, 176, 107, 0.72); }
+        70% { box-shadow: 0 0 0 16px rgba(242, 176, 107, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(242, 176, 107, 0); }
+    }
+
+    @keyframes repShineSweep {
+        0% { left: -120%; }
+        35%, 100% { left: 160%; }
+    }
+
+    /* =========================================
+       1. HEADER DARK LUXURY
+       ========================================= */
+    .rep-hero-dark {
+        position: relative;
+        background: radial-gradient(circle at 50% 25%, #442718 0%, #24140C 58%, var(--td-espresso) 100%);
+        color: var(--td-cream);
+        padding: 48px 0 40px;
+        border-bottom: 1px solid rgba(242, 176, 107, 0.16);
+        overflow: hidden;
+    }
+
+    .rep-hero-grid {
+        position: absolute;
+        inset: -15%;
+        background-image:
+            linear-gradient(rgba(242, 176, 107, 0.06) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(242, 176, 107, 0.06) 1px, transparent 1px);
+        background-size: 52px 52px;
+        pointer-events: none;
+    }
+
+    .rep-hero-spotlight {
+        position: absolute;
+        width: 480px;
+        height: 480px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(200, 125, 75, 0.32) 0%, rgba(26, 15, 10, 0) 70%);
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        transition: left 0.14s ease-out, top 0.14s ease-out;
+    }
+
+    .rep-kicker {
+        color: var(--td-amber);
+        letter-spacing: 2.5px;
+        font-size: 12px;
+        font-weight: 800;
+        text-transform: uppercase;
+    }
+
+    .rep-heading {
+        font-family: Georgia, 'Times New Roman', serif;
+        font-size: clamp(2rem, 4.4vw, 3.1rem);
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        background: linear-gradient(180deg, #FFF8EE 15%, #C87D4B 95%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        line-height: 1.08;
+        animation: repHeroEntrance 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .rep-subtitle {
+        color: var(--td-soft-cream);
+        font-size: 14px;
+    }
+
+    .btn-rep-amber {
+        position: relative;
+        overflow: hidden;
+        background: linear-gradient(135deg, var(--td-amber) 0%, var(--td-caramel) 100%);
+        color: var(--td-espresso) !important;
+        border: none;
+        border-radius: 50px;
+        padding: 10px 24px;
+        font-size: 13.5px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        cursor: pointer;
+        animation: repCtaPulse 2.4s infinite;
+        transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .btn-rep-amber::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: -120%;
+        width: 55%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+        transform: skewX(-25deg);
+        animation: repShineSweep 2.8s infinite;
+    }
+
+    .btn-rep-amber:hover {
+        transform: translateY(-2px) scale(1.04);
+    }
+
+    .btn-rep-filter {
+        background: var(--td-espresso);
+        color: var(--td-amber);
+        border: 1.5px solid var(--td-espresso);
+        border-radius: 50px;
+        padding: 9px 20px;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.22s ease;
+    }
+
+    .btn-rep-filter:hover {
+        background: linear-gradient(135deg, var(--td-amber) 0%, var(--td-caramel) 100%);
+        color: var(--td-espresso);
+        border-color: var(--td-caramel);
+        transform: translateY(-1px);
+    }
+
+    .btn-rep-reset {
+        background: #EFE4D4;
+        color: var(--td-espresso);
+        border: 1.5px solid #D9C4AA;
+        border-radius: 50px;
+        padding: 9px 18px;
+        font-size: 13px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.22s ease;
+    }
+
+    .btn-rep-reset:hover {
+        background: var(--td-espresso);
+        color: var(--td-cream);
+        border-color: var(--td-espresso);
+    }
+
+    /* =========================================
+       2. KONTEN LAPORAN & TABEL
+       ========================================= */
     .report-page {
-        background: #f8f5ef;
-        min-height: 100vh;
-        padding: 45px 0 70px;
+        background: var(--td-cream);
+        color: var(--td-espresso);
+        min-height: 76vh;
+        padding: 46px 0 76px;
     }
 
     .report-card {
-        background: #fffdf9;
-        border: 1px solid #eee5da;
-        border-radius: 18px;
-        padding: 20px;
-        box-shadow: 0 8px 22px rgba(76, 52, 34, 0.05);
+        position: relative;
+        background: #FFFFFF;
+        border: 1.5px solid #E3D3C0;
+        border-radius: 22px;
+        padding: 22px;
+        overflow: hidden;
+        box-shadow: 0 12px 28px rgba(26, 15, 10, 0.06);
+        transform-style: preserve-3d;
+        transition: transform 0.18s ease-out, box-shadow 0.3s ease, border-color 0.3s ease;
+    }
+
+    .report-card.js-rep-tilt:hover {
+        border-color: var(--td-caramel);
+        box-shadow: 0 18px 34px rgba(26, 15, 10, 0.12);
+    }
+
+    .rep-card-sheen {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(220px circle at var(--gx, 50%) var(--gy, 50%), rgba(242, 176, 107, 0.24), transparent 65%);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s ease;
+    }
+
+    .report-card.js-rep-tilt:hover .rep-card-sheen {
+        opacity: 1;
+    }
+
+    .rep-label {
+        color: var(--td-espresso);
+        font-size: 13px;
+    }
+
+    .rep-date-input {
+        border: 1.5px solid #E3D3C0;
+        border-radius: 12px;
+        background: #FFFFFF;
+        color: var(--td-espresso);
+        padding: 9px 14px;
+    }
+
+    .rep-date-input:focus {
+        border-color: var(--td-caramel);
+        box-shadow: 0 0 0 0.2rem rgba(200, 125, 75, 0.2);
     }
 
     .stat-label {
         font-size: 12px;
-        font-weight: 700;
+        font-weight: 800;
         letter-spacing: 1px;
         text-transform: uppercase;
-        color: #8b7565;
+        color: #7D6C5E;
     }
 
     .stat-value {
         font-size: 1.55rem;
         font-weight: 800;
-        color: #30251f;
-        margin-top: 4px;
+        color: var(--td-espresso);
+        margin-top: 6px;
+    }
+
+    .stat-sub {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #7D6C5E;
+    }
+
+    .rep-section-title {
+        font-weight: 800;
+        color: var(--td-espresso);
+    }
+
+    .rep-table thead th {
+        background-color: #24140C !important;
+        color: var(--td-amber) !important;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        border-bottom: 1.5px solid rgba(242, 176, 107, 0.25);
+        padding: 14px 16px;
+    }
+
+    .rep-table tbody tr {
+        transition: background-color 0.2s ease;
+    }
+
+    .rep-table tbody tr:hover {
+        background-color: #FCF6EC !important;
+    }
+
+    .rep-table tbody td {
+        padding: 13px 16px;
+        font-size: 13.5px;
+        color: var(--td-espresso);
+        border-bottom: 1px solid #EFE4D4;
+    }
+
+    .rep-code-cell {
+        font-weight: 800;
+        color: var(--td-espresso);
+    }
+
+    .rep-time-cell {
+        color: #7D6C5E;
+    }
+
+    .rep-type-badge {
+        background-color: #EFE4D4;
+        color: var(--td-espresso);
+        font-size: 11px;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 50px;
+        display: inline-block;
+    }
+
+    .rep-pay-label {
+        font-weight: 700;
+        color: var(--td-espresso);
+    }
+
+    .rep-status-badge {
+        background-color: #F5E0D0;
+        color: #8B4620;
+        font-size: 11px;
+        font-weight: 800;
+        padding: 5px 12px;
+        border-radius: 50px;
+        display: inline-block;
+    }
+
+    .rep-total-cell {
+        font-weight: 800;
+        color: var(--td-caramel);
     }
 
     @media print {
-        nav, footer, .no-print {
+        body {
+            background: #FFFFFF !important;
+            color: #1A0F0A !important;
+        }
+        nav, footer, .no-print, .rep-hero-dark {
             display: none !important;
         }
         .report-page {
-            background: #ffffff !important;
+            background: #FFFFFF !important;
             min-height: auto !important;
             padding: 0 !important;
         }
         .report-card {
             box-shadow: none !important;
-            border: 1px solid #ddd !important;
+            border: 1px solid #DDD !important;
+            transform: none !important;
+        }
+        .rep-table thead th {
+            background-color: #F3EAE0 !important;
+            color: #1A0F0A !important;
         }
     }
 </style>
 
-<section class="report-page">
-    <div class="container">
-        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
+<!-- HEADER HERO -->
+<section class="rep-hero-dark no-print" id="repHeroDark">
+    <div class="rep-hero-grid"></div>
+    <div class="rep-hero-spotlight" id="repHeroSpotlight"></div>
+    <div class="container position-relative z-2">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3">
             <div>
-                <p class="stat-label mb-2" style="letter-spacing:2.5px;">TOAST.DISTRICT OWNER REPORT</p>
-                <h1 class="fw-bold mb-1" style="color:#30251f;letter-spacing:1.5px;">LAPORAN PENJUALAN</h1>
-                <p class="text-muted mb-0">
+                <p class="rep-kicker mb-2">TOAST.DISTRICT OWNER REPORT</p>
+                <h1 class="rep-heading mb-1">LAPORAN PENJUALAN</h1>
+                <p class="rep-subtitle mb-0">
                     Rekap transaksi kasir dan pemesanan mandiri berdasarkan data order &amp; detail menu.
                 </p>
             </div>
-            <div class="no-print">
-                <button type="button" onclick="window.print" class="btn btn-toast">
-                    <i class="bi bi-printer me-1"></i> Cetak Laporan
+            <div>
+                <button type="button" onclick="window.print()" class="btn-rep-amber">
+                    <i class="bi bi-printer-fill"></i> Cetak Laporan
                 </button>
             </div>
         </div>
+    </div>
+</section>
 
+<section class="report-page">
+    <div class="container">
+
+        <!-- Filter Periode -->
         <div class="report-card mb-4 no-print">
             <form action="{{ url('/owner/laporan') }}" method="GET" class="row g-3 align-items-end">
                 <div class="col-md-4">
-                    <label for="tanggal_awal" class="form-label small fw-semibold" style="color:#49372b;">
+                    <label for="tanggal_awal" class="form-label small fw-semibold rep-label">
                         Dari Tanggal
                     </label>
-                    <input type="date" id="tanggal_awal" name="tanggal_awal" class="form-control" value="{{ $tanggalAwal }}">
+                    <input type="date" id="tanggal_awal" name="tanggal_awal" class="form-control rep-date-input" value="{{ $tanggalAwal }}">
                 </div>
                 <div class="col-md-4">
-                    <label for="tanggal_akhir" class="form-label small fw-semibold" style="color:#49372b;">
+                    <label for="tanggal_akhir" class="form-label small fw-semibold rep-label">
                         Sampai Tanggal
                     </label>
-                    <input type="date" id="tanggal_akhir" name="tanggal_akhir" class="form-control" value="{{ $tanggalAkhir }}">
+                    <input type="date" id="tanggal_akhir" name="tanggal_akhir" class="form-control rep-date-input" value="{{ $tanggalAkhir }}">
                 </div>
                 <div class="col-md-4 d-flex gap-2">
-                    <button type="submit" class="btn btn-toast flex-fill">
-                        <i class="bi bi-funnel me-1"></i> Filter
+                    <button type="submit" class="btn-rep-filter flex-fill">
+                        <i class="bi bi-funnel-fill me-1"></i> Filter
                     </button>
-                    <a href="{{ url('/owner/laporan') }}" class="btn btn-toast-outline">
+                    <a href="{{ url('/owner/laporan') }}" class="btn-rep-reset text-decoration-none">
                         Reset
                     </a>
                 </div>
             </form>
         </div>
 
+        <!-- Ringkasan Statistik -->
         <div class="row g-3 mb-4">
             <div class="col-6 col-lg-3">
-                <div class="report-card h-100">
-                    <div class="stat-label">Pendapatan </div>
+                <div class="report-card js-rep-tilt h-100">
+                    <div class="rep-card-sheen"></div>
+                    <div class="stat-label">Pendapatan</div>
                     <div class="stat-value">Rp{{ number_format($totalPendapatan, 0, ',', '.') }}</div>
                 </div>
             </div>
             <div class="col-6 col-lg-3">
-                <div class="report-card h-100">
-                    <div class="stat-label">Tunai </div>
+                <div class="report-card js-rep-tilt h-100">
+                    <div class="rep-card-sheen"></div>
+                    <div class="stat-label">Tunai</div>
                     <div class="stat-value">Rp{{ number_format($pendapatanTunai, 0, ',', '.') }}</div>
                 </div>
             </div>
             <div class="col-6 col-lg-3">
-                <div class="report-card h-100">
-                    <div class="stat-label">QRIS </div>
+                <div class="report-card js-rep-tilt h-100">
+                    <div class="rep-card-sheen"></div>
+                    <div class="stat-label">QRIS</div>
                     <div class="stat-value">Rp{{ number_format($pendapatanQris, 0, ',', '.') }}</div>
                 </div>
             </div>
             <div class="col-6 col-lg-3">
-                <div class="report-card h-100">
+                <div class="report-card js-rep-tilt h-100">
+                    <div class="rep-card-sheen"></div>
                     <div class="stat-label">Pesanan / Item</div>
-                    <div class="stat-value">{{ $totalPesanan }} <span class="fs-6 fw-semibold text-muted">/ {{ $totalItemTerjual }} item</span></div>
+                    <div class="stat-value">{{ $totalPesanan }} <span class="stat-sub">/ {{ $totalItemTerjual }} item</span></div>
                 </div>
             </div>
         </div>
 
+        <!-- Rincian Transaksi -->
         <div class="report-card">
-            <h5 class="fw-bold mb-3" style="color:#30251f;">Rincian Transaksi</h5>
+            <h5 class="mb-3 rep-section-title">Rincian Transaksi</h5>
 
             <div class="table-responsive">
-                <table class="table align-middle mb-0">
+                <table class="table align-middle mb-0 rep-table">
                     <thead>
-                        <tr class="small text-muted">
+                        <tr>
                             <th>Kode</th>
                             <th>Waktu</th>
                             <th>Pemesan</th>
@@ -139,26 +451,26 @@
                         @forelse($orders as $order)
                             @php $items = $detailsByOrder[$order->id] ?? []; @endphp
                             <tr>
-                                <td class="fw-bold small" style="color:#30251f;">{{ $order->kode_pesanan }}</td>
-                                <td class="small text-muted">{{ \Carbon\Carbon::parse($order->created_at)->format('d/m/Y H:i') }}</td>
-                                <td class="small">{{ $order->nama_pemesan }}</td>
-                                <td class="small">
-                                    <span class="badge rounded-pill" style="background:#efe6dc;color:#49372b;">
+                                <td class="rep-code-cell">{{ $order->kode_pesanan }}</td>
+                                <td class="rep-time-cell">{{ \Carbon\Carbon::parse($order->created_at)->format('d/m/Y H:i') }}</td>
+                                <td>{{ $order->nama_pemesan }}</td>
+                                <td>
+                                    <span class="rep-type-badge">
                                         {{ strtoupper($order->jenis_pesanan ?? 'offline') }}
                                     </span>
-                                    <span class="ms-1 fw-semibold">{{ strtoupper($order->jenis_pembayaran ?? 'tunai') }}</span>
+                                    <span class="ms-1 rep-pay-label">{{ strtoupper($order->jenis_pembayaran ?? 'tunai') }}</span>
                                 </td>
-                                <td class="small">
+                                <td>
                                     @foreach($items as $d)
                                         <div>{{ $d->jumlah }}x {{ $d->nama_menu }}</div>
                                     @endforeach
                                 </td>
-                                <td class="small">
-                                    <span class="badge rounded-pill" style="background:#f5e3d6;color:#9a5738;">
+                                <td>
+                                    <span class="rep-status-badge">
                                         {{ strtoupper($order->status_pembayaran) }}
                                     </span>
                                 </td>
-                                <td class="text-end fw-bold small" style="color:#30251f;">
+                                <td class="text-end rep-total-cell">
                                     Rp{{ number_format($order->total_harga, 0, ',', '.') }}
                                 </td>
                             </tr>
@@ -175,5 +487,37 @@
         </div>
     </div>
 </section>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const heroEl = document.getElementById('repHeroDark');
+        const spotlightEl = document.getElementById('repHeroSpotlight');
+        if (heroEl && spotlightEl) {
+            heroEl.addEventListener('mousemove', function (e) {
+                const rect = heroEl.getBoundingClientRect();
+                spotlightEl.style.left = `${e.clientX - rect.left}px`;
+                spotlightEl.style.top = `${e.clientY - rect.top}px`;
+            });
+        }
+
+        document.querySelectorAll('.js-rep-tilt').forEach(function (card) {
+            card.addEventListener('mousemove', function (e) {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const rotY = ((x / rect.width) - 0.5) * 8;
+                const rotX = -((y / rect.height) - 0.5) * 8;
+
+                card.style.setProperty('--gx', `${x}px`);
+                card.style.setProperty('--gy', `${y}px`);
+                card.style.transform = `perspective(900px) rotateX(${rotX}deg) rotateY(${rotY}deg) translateY(-3px)`;
+            });
+
+            card.addEventListener('mouseleave', function () {
+                card.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) translateY(0)';
+            });
+        });
+    });
+</script>
 
 @endsection

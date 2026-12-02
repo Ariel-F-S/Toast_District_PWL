@@ -169,9 +169,6 @@
                         <li class="nav-item">
                             <a class="nav-link {{ request()->routeIs('pesanan.*') ? 'active' : '' }}" href="{{ route('pesanan.index') }}">Pesanan Masuk</a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link {{ request()->is('menu*') ? 'active' : '' }}" href="{{ url('/menu') }}">Lihat Katalog</a>
-                        </li>
 
                     @else
                         <!-- Role Pelanggan -->
