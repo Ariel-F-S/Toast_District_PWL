@@ -1265,8 +1265,8 @@
             </div>
 
             <div class="d-flex flex-wrap gap-2" id="menuCategoryFilters">
-                <button type="button" class="menu-filter-pill active" data-filter="all">Semua ({{ $menus->count() }})</button>
-                <button type="button" class="menu-filter-pill" data-filter="bestseller"><i class="bi bi-award-fill me-1"></i>Best Seller ({{ $bestSellerMenus->count() }})</button>
+                <button type="button" class="menu-filter-pill active" data-filter="all">Semua</button>
+                <button type="button" class="menu-filter-pill" data-filter="bestseller"><i class="bi bi-award-fill me-1"></i>Best Seller</button>
                 <button type="button" class="menu-filter-pill" data-filter="sweet">Sweet Toast</button>
                 <button type="button" class="menu-filter-pill" data-filter="salted">Salted Toast</button>
             </div>

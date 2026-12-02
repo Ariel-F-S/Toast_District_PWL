@@ -281,7 +281,7 @@
 
             <div class="d-flex flex-wrap justify-content-between align-items-center small" style="color: var(--td-soft-cream);">
                 <div class="d-flex align-items-center gap-2">
-                    <img src="{{ asset('images/logo-toast.jpeg') }}"
+                    <img src="{{ asset('images/logo-toast.png') }}"
                          alt="Logo Toast.district"
                          style="width: 28px; height: 28px; object-fit: cover; border-radius: 50%; background: #F8F3EA; border: 1.5px solid var(--td-amber);">
                     <span>&copy; {{ date('Y') }} {{ $namaBrand }}. All rights reserved.</span>
