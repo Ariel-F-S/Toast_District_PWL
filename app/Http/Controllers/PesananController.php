@@ -27,6 +27,7 @@ class PesananController extends Controller
             'metode_pengambilan' => ['required', 'in:pick_up,dine_in'],
             'metode_pembayaran'  => ['required', 'in:cash,qris'],
             'nominal_dibayar'    => ['nullable', 'numeric', 'min:0'],
+            'midtrans_order_id'  => ['nullable', 'string', 'max:30'],
             'catatan_khusus'     => ['nullable', 'string', 'max:255'],
             'items'              => ['required', 'array', 'min:1'],
             'items.*.menu_id'    => ['required', 'integer', 'exists:menus,id'],
@@ -45,6 +46,28 @@ class PesananController extends Controller
         }
 
         $jenisPembayaranDb = $validated['metode_pembayaran'] === 'qris' ? 'qris' : 'tunai';
+
+        if ($jenisPembayaranDb === 'qris') {
+            $midtransOrderId = trim((string) ($validated['midtrans_order_id'] ?? ''));
+            if ($midtransOrderId === '') {
+                throw ValidationException::withMessages([
+                    'metode_pembayaran' => 'Pembayaran QRIS harus diselesaikan melalui Midtrans Sandbox terlebih dahulu.',
+                ]);
+            }
+
+            $trxStatus = $this->syncMidtransPaymentStatus($midtransOrderId);
+            if (!in_array($trxStatus, ['settlement', 'capture'], true)) {
+                throw ValidationException::withMessages([
+                    'metode_pembayaran' => 'Pembayaran QRIS di Midtrans belum berstatus berhasil (Settlement).',
+                ]);
+            }
+
+            if (DB::table('orders')->where('kode_pesanan', $midtransOrderId)->exists()) {
+                return redirect()
+                    ->route('pelanggan.order')
+                    ->with('success', 'Pesanan ' . $midtransOrderId . ' berhasil dibuat dan sudah LUNAS!');
+            }
+        }
 
         $orderData = DB::transaction(function () use ($validated, $groupedItems, $jenisPembayaranDb) {
             $menuIds = array_keys($groupedItems);
@@ -97,7 +120,10 @@ class PesananController extends Controller
                 ];
             }
 
-            $kodePesanan = 'ORD-' . now()->format('Ymd-His') . '-' . strtoupper(substr(uniqid(), -4));
+            $kodePesanan = !empty($validated['midtrans_order_id'])
+                && !DB::table('orders')->where('kode_pesanan', $validated['midtrans_order_id'])->exists()
+                ? $validated['midtrans_order_id']
+                : 'ORD-' . now()->format('Ymd-His') . '-' . strtoupper(substr(uniqid(), -4));
 
             $nominalBayar = $jenisPembayaranDb === 'qris'
                 ? (isset($validated['nominal_dibayar']) && (float) $validated['nominal_dibayar'] > 0
@@ -120,7 +146,7 @@ class PesananController extends Controller
                 'jenis_pembayaran'   => $jenisPembayaranDb,
                 'nominal_dibayar'    => $nominalBayar,
                 'bukti_pembayaran'   => null,
-                'status_pembayaran'  => $jenisPembayaranDb === 'qris' ? 'lunas' : 'menunggu_pembayaran',
+                'status_pembayaran'  => $jenisPembayaranDb === 'qris' ? 'lunas' : 'belum_lunas',
                 'status_pesanan'     => 'menunggu',
                 'created_at'         => now(),
                 'updated_at'         => now(),
@@ -144,6 +170,231 @@ class PesananController extends Controller
             ->with('success', 'Pesanan ' . $orderData['kode_pesanan'] . ' berhasil dibuat! Silakan tunggu hingga siap diambil.');
     }
 
+    public function createMidtransToken(Request $request)
+    {
+        $validated = $request->validate([
+            'nama_pemesan'       => ['required', 'string', 'max:100'],
+            'no_hp_pemesan'      => ['nullable', 'string', 'max:20'],
+            'metode_pengambilan' => ['required', 'in:pick_up,dine_in'],
+            'payment_channel'    => ['nullable', 'in:bca_va,bri_va,bni_va'],
+            'catatan_khusus'     => ['nullable', 'string', 'max:255'],
+            'items'              => ['required', 'array', 'min:1'],
+            'items.*.menu_id'    => ['required', 'integer', 'exists:menus,id'],
+            'items.*.jumlah'     => ['required', 'integer', 'min:1'],
+        ], [
+            'nama_pemesan.required' => 'Nama pemesan wajib diisi terlebih dahulu.',
+            'items.required'        => 'Pilih minimal 1 menu terlebih dahulu.',
+            'items.min'             => 'Pilih minimal 1 menu terlebih dahulu.',
+        ]);
+
+        $serverKey = (string) config('midtrans.server_key');
+        $clientKey = (string) config('midtrans.client_key');
+
+        if (
+            $serverKey === '' ||
+            $clientKey === '' ||
+            str_contains($serverKey, 'xxxx') ||
+            str_contains($clientKey, 'xxxx')
+        ) {
+            return response()->json([
+                'message' => 'Midtrans Sandbox belum dikonfigurasi. Isi MIDTRANS_CLIENT_KEY dan MIDTRANS_SERVER_KEY di file .env.',
+            ], 422);
+        }
+
+        $groupedItems = [];
+        foreach ($validated['items'] as $item) {
+            $menuId = (int) $item['menu_id'];
+            $qty = (int) $item['jumlah'];
+            $groupedItems[$menuId] = ($groupedItems[$menuId] ?? 0) + $qty;
+        }
+
+        try {
+            $result = DB::transaction(function () use ($validated, $groupedItems, $serverKey) {
+                $menus = Menu::whereIn('id', array_keys($groupedItems))
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('id');
+
+                $totalHarga = 0;
+                $itemDetails = [];
+                $detailRows = [];
+
+                foreach ($groupedItems as $menuId => $qty) {
+                    $menu = $menus->get($menuId);
+
+                    if (!$menu) {
+                        throw ValidationException::withMessages([
+                            'items' => "Menu dengan ID {$menuId} tidak ditemukan.",
+                        ]);
+                    }
+                    if (!$menu->status_tersedia || $menu->stok <= 0) {
+                        throw ValidationException::withMessages([
+                            'items' => "Stok menu \"{$menu->nama_menu}\" sedang habis.",
+                        ]);
+                    }
+                    if ($qty > $menu->stok) {
+                        throw ValidationException::withMessages([
+                            'items' => "Stok \"{$menu->nama_menu}\" tersisa {$menu->stok} (diminta {$qty}).",
+                        ]);
+                    }
+
+                    $hargaSatuan = (int) round((float) $menu->harga);
+                    $subtotal = $hargaSatuan * $qty;
+                    $totalHarga += $subtotal;
+
+                    $menu->decrement('stok', $qty);
+                    $menu->refresh();
+
+                    if ($menu->stok <= 0) {
+                        $menu->update(['status_tersedia' => false]);
+                    }
+
+                    $itemDetails[] = [
+                        'id'       => (string) $menu->id,
+                        'price'    => $hargaSatuan,
+                        'quantity' => $qty,
+                        'name'     => substr($menu->nama_menu, 0, 50),
+                    ];
+
+                    $detailRows[] = [
+                        'menu_id'      => $menu->id,
+                        'jumlah'       => $qty,
+                        'harga_satuan' => $hargaSatuan,
+                        'subtotal'     => $subtotal,
+                        'created_at'   => now(),
+                        'updated_at'   => now(),
+                    ];
+                }
+
+                $orderId = 'ORD-' . now()->format('Ymd-His') . '-' . strtoupper(substr(uniqid(), -4));
+
+                $channel = $validated['payment_channel'] ?? 'bca_va';
+
+                $dbOrderId = DB::table('orders')->insertGetId([
+                    'kode_pesanan'       => $orderId,
+                    'user_id'            => Auth::id(),
+                    'kasir_id'           => null,
+                    'jenis_pesanan'      => 'online',
+                    'nama_pemesan'       => trim($validated['nama_pemesan']),
+                    'no_hp_pemesan'      => $validated['no_hp_pemesan'] ?? null,
+                    'metode_pengambilan' => $validated['metode_pengambilan'],
+                    'alamat_pengiriman'  => null,
+                    'tanggal_acara'      => null,
+                    'catatan_khusus'     => $validated['catatan_khusus'] ?? null,
+                    'total_harga'        => $totalHarga,
+                    'jenis_pembayaran'   => 'qris',
+                    'metode_pembayaran'  => $channel,
+                    'nominal_dibayar'    => 0,
+                    'bukti_pembayaran'   => null,
+                    'status_pembayaran'  => 'belum_lunas',
+                    'status_pesanan'     => 'menunggu',
+                    'created_at'         => now(),
+                    'updated_at'         => now(),
+                ]);
+
+                foreach ($detailRows as &$row) {
+                    $row['order_id'] = $dbOrderId;
+                }
+                unset($row);
+
+                DB::table('order_details')->insert($detailRows);
+
+                \Midtrans\Config::$serverKey = $serverKey;
+                \Midtrans\Config::$isProduction = (bool) config('midtrans.is_production', false);
+                \Midtrans\Config::$isSanitized = (bool) config('midtrans.is_sanitized', true);
+                \Midtrans\Config::$is3ds = (bool) config('midtrans.is_3ds', true);
+
+                $params = [
+                    'transaction_details' => [
+                        'order_id'     => $orderId,
+                        'gross_amount' => (int) round($totalHarga),
+                    ],
+                    'enabled_payments' => [$validated['payment_channel'] ?? 'bca_va'],
+                    'item_details'     => $itemDetails,
+                    'customer_details' => [
+                        'first_name' => trim($validated['nama_pemesan']),
+                        'email'      => Auth::user()?->email ?? 'pelanggan@toastdistrict.local',
+                        'phone'      => !empty($validated['no_hp_pemesan']) ? $validated['no_hp_pemesan'] : '081234567890',
+                    ],
+                ];
+
+                $snapToken = \Midtrans\Snap::getSnapToken($params);
+
+                return [
+                    'snap_token'  => $snapToken,
+                    'order_id'    => $orderId,
+                    'total_harga' => (int) round($totalHarga),
+                ];
+            });
+
+            return response()->json($result);
+        } catch (ValidationException $e) {
+            $errors = $e->errors();
+            $firstMessage = collect($errors)->flatten()->first() ?? 'Data pesanan tidak valid.';
+
+            return response()->json([
+                'message' => $firstMessage,
+            ], 422);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'message' => 'Gagal membuat transaksi Midtrans QRIS: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    public function checkMidtransStatus(Request $request)
+    {
+        $validated = $request->validate([
+            'order_id' => ['required', 'string', 'max:50'],
+        ]);
+
+        if ((string) config('midtrans.server_key') === '') {
+            return response()->json(['status' => 'error', 'message' => 'Server key belum dikonfigurasi.'], 422);
+        }
+
+        $trxStatus = $this->syncMidtransPaymentStatus($validated['order_id']);
+
+        return response()->json([
+            'transaction_status' => $trxStatus,
+            'paid'               => in_array($trxStatus, ['settlement', 'capture'], true),
+        ]);
+    }
+
+    private function syncMidtransPaymentStatus(string $orderCode): string
+    {
+        $serverKey = (string) config('midtrans.server_key');
+        if ($serverKey === '' || str_contains($serverKey, 'xxxx')) {
+            return 'pending';
+        }
+
+        \Midtrans\Config::$serverKey = $serverKey;
+        \Midtrans\Config::$isProduction = (bool) config('midtrans.is_production', false);
+
+        try {
+            $status = \Midtrans\Transaction::status($orderCode);
+            $trxStatus = is_object($status)
+                ? ($status->transaction_status ?? 'pending')
+                : ($status['transaction_status'] ?? 'pending');
+
+            if (in_array($trxStatus, ['settlement', 'capture'], true)) {
+                $order = DB::table('orders')->where('kode_pesanan', $orderCode)->first();
+                if ($order && $order->status_pembayaran !== 'lunas') {
+                    DB::table('orders')
+                        ->where('id', $order->id)
+                        ->update([
+                            'status_pembayaran' => 'lunas',
+                            'nominal_dibayar'   => $order->total_harga,
+                            'updated_at'        => now(),
+                        ]);
+                }
+            }
+
+            return $trxStatus;
+        } catch (\Throwable $e) {
+            return 'pending';
+        }
+    }
+
     public function riwayat()
     {
         $orders = DB::table('orders')
@@ -151,6 +402,28 @@ class PesananController extends Controller
             ->where('jenis_pesanan', 'online')
             ->orderByDesc('created_at')
             ->get();
+
+        $syncedAny = false;
+        foreach ($orders as $order) {
+            if (
+                $order->jenis_pembayaran === 'qris'
+                && $order->status_pembayaran === 'belum_lunas'
+                && \Carbon\Carbon::parse($order->created_at)->gt(now()->subDay())
+            ) {
+                $trxStatus = $this->syncMidtransPaymentStatus($order->kode_pesanan);
+                if (in_array($trxStatus, ['settlement', 'capture'], true)) {
+                    $syncedAny = true;
+                }
+            }
+        }
+
+        if ($syncedAny) {
+            $orders = DB::table('orders')
+                ->where('user_id', Auth::id())
+                ->where('jenis_pesanan', 'online')
+                ->orderByDesc('created_at')
+                ->get();
+        }
 
         $orderIds = $orders->pluck('id')->all();
 

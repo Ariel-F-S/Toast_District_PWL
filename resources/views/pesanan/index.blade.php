@@ -280,6 +280,62 @@
         box-shadow: 0 12px 28px rgba(26, 15, 10, 0.06);
     }
 
+    .badge-bayar-qris {
+        background: #ccfbf1;
+        color: #0f766e;
+        border: 1px solid #5eead4;
+        font-weight: 800;
+    }
+
+    .badge-bayar-bca {
+        background: #e0e7ff;
+        color: #3730a3;
+        border: 1px solid #a5b4fc;
+        font-weight: 800;
+    }
+
+    .badge-bayar-bri {
+        background: #e0f2fe;
+        color: #0369a1;
+        border: 1px solid #7dd3fc;
+        font-weight: 800;
+    }
+
+    .badge-bayar-bni {
+        background: #ffedd5;
+        color: #c2410c;
+        border: 1px solid #fdba74;
+        font-weight: 800;
+    }
+
+    .badge-bayar-tunai {
+        background: #dcfce7;
+        color: #15803d;
+        border: 1px solid #86efac;
+        font-weight: 800;
+    }
+
+    .badge-status-lunas {
+        background: #dcfce7;
+        color: #166534;
+        border: 1px solid #86efac;
+        font-weight: 800;
+    }
+
+    .badge-status-pending {
+        background: #fee2e2;
+        color: #b91c1c;
+        border: 1px solid #fca5a5;
+        font-weight: 800;
+    }
+
+    .badge-status-dp {
+        background: #fef9c3;
+        color: #a16207;
+        border: 1px solid #fde047;
+        font-weight: 800;
+    }
+
     .status-menunggu {
         background: #fef3c7;
         color: #b45309;
@@ -417,9 +473,35 @@
                                 <span class="queue-meta-label">Pengambilan:</span>
                                 <span>{{ $order->metode_pengambilan === 'dine_in' ? 'Dine-In' : 'Pick-Up (Ambil Sendiri)' }}</span>
                             </div>
+                            @php
+                                $rawMetode = strtolower($order->metode_pembayaran ?? '');
+                                $rawJenis = strtolower($order->jenis_pembayaran ?? 'tunai');
+                                $bayarKey = ($rawMetode !== '' && !($rawMetode === 'cash' && $rawJenis === 'qris')) ? $rawMetode : $rawJenis;
+                                $bayarLabel = match ($bayarKey) {
+                                    'bca_va', 'bca' => 'BCA VA',
+                                    'bri_va', 'bri' => 'BRI VA',
+                                    'bni_va', 'bni' => 'BNI VA',
+                                    'cash', 'tunai' => 'TUNAI',
+                                    default => strtoupper(str_replace('_', ' ', $bayarKey)),
+                                };
+                                $bayarClass = match ($bayarKey) {
+                                    'bca_va', 'bca' => 'badge-bayar-bca',
+                                    'bri_va', 'bri' => 'badge-bayar-bri',
+                                    'bni_va', 'bni' => 'badge-bayar-bni',
+                                    'cash', 'tunai' => 'badge-bayar-tunai',
+                                    default => 'badge-bayar-qris',
+                                };
+                                $statusBayarKey = strtolower($order->status_pembayaran ?? 'belum_lunas');
+                                $statusBayarClass = match ($statusBayarKey) {
+                                    'lunas' => 'badge-status-lunas',
+                                    'dp' => 'badge-status-dp',
+                                    default => 'badge-status-pending',
+                                };
+                            @endphp
                             <div class="small mb-1">
                                 <span class="queue-meta-label">Pembayaran:</span>
-                                <strong>{{ strtoupper($order->jenis_pembayaran ?? 'tunai') }}</strong>
+                                <span class="badge rounded-pill px-2 py-1 {{ $bayarClass }}">{{ $bayarLabel }}</span>
+                                <span class="badge rounded-pill px-2 py-1 ms-1 {{ $statusBayarClass }}">{{ strtoupper(str_replace('_', ' ', $statusBayarKey)) }}</span>
                             </div>
                             <div class="small mb-1">
                                 <span class="queue-meta-label">Tanggal:</span>
