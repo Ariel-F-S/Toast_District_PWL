@@ -650,6 +650,7 @@
                         @csrf
                         <input type="hidden" name="metode_pembayaran" value="qris">
                         <input type="hidden" id="nominal_dibayar" name="nominal_dibayar" value="0">
+                        <input type="hidden" id="midtrans_order_id" name="midtrans_order_id" value="">
 
                         <div class="mb-3">
                             <label for="nama_pemesan" class="form-label fw-semibold small order-field-label">
@@ -691,12 +692,14 @@
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label fw-semibold small d-block order-field-label">
+                            <label for="midtrans_channel" class="form-label fw-semibold small d-block order-field-label">
                                 Metode Pembayaran
                             </label>
-                            <div class="order-method-box">
-                                <i class="bi bi-qr-code-scan me-1"></i> QRIS
-                            </div>
+                            <select id="midtrans_channel" class="form-select order-select">
+                                <option value="bca_va" selected>Transfer Bank BCA (Virtual Account)</option>
+                                <option value="bri_va">Transfer Bank BRI (Virtual Account)</option>
+                                <option value="bni_va">Transfer Bank BNI (Virtual Account)</option>
+                            </select>
                         </div>
 
                         <!-- Banner Pesan Langsung di Layar -->
@@ -714,30 +717,13 @@
                         <div id="clientCartHiddenInputs"></div>
 
                         <div class="d-flex justify-content-between align-items-center mb-3">
-                            <span class="order-total-label">Total Bayar (QRIS)</span>
+                            <span class="order-total-label">Total Bayar</span>
                             <span id="clientTotalText" class="order-total-value">Rp0</span>
                         </div>
 
-                        <div id="clientQrisBox" class="qris-generator-box">
-                            <div class="qris-kicker">
-                                QRIS TOAST.DISTRICT
-                            </div>
-                            <div id="qrisGeneratedNominal" class="qris-amount-badge">Rp0</div>
-
-                            <div class="qris-visual-frame">
-                                <canvas id="qrisCanvas" style="display:none;"></canvas>
-                                <img id="qrisFallbackImg" alt="QRIS Toast.district" style="display:none;">
-                                <span id="qrisPlaceholderText" class="text-muted small">
-                                    Pilih menu untuk generate QRIS otomatis.
-                                </span>
-                            </div>
-
-                            <div id="qrisPayloadText" class="qris-payload-text">
-                                Menunggu total pesanan...
-                            </div>
-
-                            <button type="button" id="btnSimulatePaid" class="btn-sim-paid" disabled>
-                                <i class="bi bi-check2-circle me-1"></i> Simulasi Bayar QRIS Berhasil
+                        <div class="mb-3">
+                            <button type="button" id="btnPayMidtransQris" class="btn-sim-paid" disabled>
+                                <i class="bi bi-credit-card-2-front me-1"></i> Bayar Sekarang
                             </button>
                         </div>
 
@@ -771,12 +757,67 @@
     </div>
 </div>
 
+@php
+    $midtransSnapUrl = config('midtrans.is_production')
+        ? 'https://app.midtrans.com/snap/snap.js'
+        : 'https://app.sandbox.midtrans.com/snap/snap.js';
+@endphp
+<script src="{{ $midtransSnapUrl }}" data-client-key="{{ config('midtrans.client_key') }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
 <script>
     const clientCart = {};
     let inlineAlertTimer = null;
+    let midtransPollingTimer = null;
+    let orderSubmitting = false;
+    let activeSnapSession = null;
     const orderPageUrl = document.querySelector('.order-page').dataset.orderUrl;
     const formatRupiah = (val) => 'Rp' + Math.max(0, Math.round(val)).toLocaleString('id-ID');
+
+    function stopMidtransPolling() {
+        if (midtransPollingTimer) {
+            clearInterval(midtransPollingTimer);
+            midtransPollingTimer = null;
+        }
+        activeSnapSession = null;
+        const midtransOrderInput = document.getElementById('midtrans_order_id');
+        if (midtransOrderInput) midtransOrderInput.value = '';
+    }
+
+    function startMidtransPolling(orderId) {
+        stopMidtransPolling();
+        if (!orderId) return;
+
+        let attempts = 0;
+        const maxAttempts = 300; // max 15 menit (tiap 3 detik)
+
+        midtransPollingTimer = setInterval(async () => {
+            attempts += 1;
+            if (attempts > maxAttempts) {
+                stopMidtransPolling();
+                return;
+            }
+
+            try {
+                const res = await fetch("{{ route('pelanggan.order.midtrans_status') }}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    body: JSON.stringify({ order_id: orderId })
+                });
+                const statusData = await res.json();
+                if (res.ok && statusData.paid) {
+                    stopMidtransPolling();
+                    document.getElementById('midtrans_order_id').value = orderId;
+                    onQrisPaymentSuccess();
+                }
+            } catch (e) {
+                // Abaikan error jaringan sementara saat polling
+            }
+        }, 3000);
+    }
 
     function showInlineAlert(message) {
         const alertBox = document.getElementById('clientInlineAlert');
@@ -816,68 +857,21 @@
 
     function updateQrisGenerator(total) {
         const nominalHidden = document.getElementById('nominal_dibayar');
-        const nominalBadge = document.getElementById('qrisGeneratedNominal');
-        const payloadEl = document.getElementById('qrisPayloadText');
-        const canvasEl = document.getElementById('qrisCanvas');
-        const fallbackImg = document.getElementById('qrisFallbackImg');
-        const placeholderEl = document.getElementById('qrisPlaceholderText');
-        const simBtn = document.getElementById('btnSimulatePaid');
-
+        const midtransBtn = document.getElementById('btnPayMidtransQris');
         const roundedTotal = Math.max(0, Math.round(total));
-        nominalHidden.value = String(roundedTotal);
-        nominalBadge.textContent = formatRupiah(roundedTotal);
-
-        if (roundedTotal <= 0) {
-            canvasEl.style.display = 'none';
-            fallbackImg.style.display = 'none';
-            placeholderEl.style.display = 'inline';
-            placeholderEl.textContent = 'Pilih menu untuk generate QRIS otomatis.';
-            payloadEl.textContent = 'Menunggu total pesanan...';
-            simBtn.disabled = true;
-            return;
-        }
-
-        simBtn.disabled = false;
-        const buyerName = (document.getElementById('nama_pemesan').value || 'CLIENT').trim().toUpperCase();
-        const qrisPayload = `TOASTDISTRICT|QRIS|AMOUNT:${roundedTotal}|BUYER:${buyerName}`;
-        payloadEl.textContent = `Nominal otomatis: ${formatRupiah(roundedTotal)} • Ref: ${qrisPayload}`;
-
-        const renderFallbackImage = () => {
-            canvasEl.style.display = 'none';
-            placeholderEl.style.display = 'none';
-            fallbackImg.style.display = 'block';
-            fallbackImg.src = 'https://api.qrserver.com/v1/create-qr-code/?size=168x168&margin=6&color=1A0F0A&bgcolor=FFFFFF&data=' + encodeURIComponent(qrisPayload);
-        };
-
-        if (window.QRCode && typeof window.QRCode.toCanvas === 'function') {
-            window.QRCode.toCanvas(canvasEl, qrisPayload, {
-                width: 168,
-                margin: 2,
-                color: {
-                    dark: '#1A0F0A',
-                    light: '#FFFFFF'
-                }
-            }, function (err) {
-                if (err) {
-                    renderFallbackImage();
-                } else {
-                    fallbackImg.style.display = 'none';
-                    placeholderEl.style.display = 'none';
-                    canvasEl.style.display = 'block';
-                }
-            });
-        } else {
-            renderFallbackImage();
-        }
+        if (nominalHidden) nominalHidden.value = String(roundedTotal);
+        if (midtransBtn) midtransBtn.disabled = roundedTotal <= 0;
     }
 
     function onQrisPaymentSuccess() {
+        if (orderSubmitting) return;
         const total = getClientTotal();
         const form = document.getElementById('clientOrderForm');
         const overlay = document.getElementById('paymentSuccessOverlay');
 
         if (total <= 0 || !form) return;
 
+        orderSubmitting = true;
         document.getElementById('nominal_dibayar').value = String(Math.round(total));
         overlay.classList.add('show');
 
@@ -947,6 +941,7 @@
     }
 
     function renderClientCart() {
+        stopMidtransPolling();
         const box = document.getElementById('clientCartBox');
         const hidden = document.getElementById('clientCartHiddenInputs');
         const list = Object.values(clientCart);
@@ -1024,15 +1019,106 @@
         updateQrisGenerator(getClientTotal());
     });
 
-    document.getElementById('btnSimulatePaid').addEventListener('click', function () {
+    document.getElementById('midtrans_channel').addEventListener('change', function () {
+        activeSnapSession = null;
+    });
+
+    document.getElementById('btnPayMidtransQris').addEventListener('click', async function () {
         const namaInput = document.getElementById('nama_pemesan');
+        const itemsList = Object.values(clientCart);
+
         if (!namaInput.value.trim()) {
             namaInput.focus();
-            showInlineAlert('Isi nama pemesan dulu sebelum simulasi pembayaran.');
+            showInlineAlert('Isi nama pemesan dulu sebelum membayar.');
             return;
         }
+        if (itemsList.length === 0) {
+            showInlineAlert('Pilih minimal 1 menu terlebih dahulu.');
+            return;
+        }
+
+        if (typeof window.snap === 'undefined') {
+            showInlineAlert('Midtrans Snap.js belum termuat. Pastikan MIDTRANS_CLIENT_KEY di .env sudah diisi dan koneksi internet aktif.');
+            return;
+        }
+
         hideInlineAlert();
-        onQrisPaymentSuccess();
+        const btn = this;
+        const originalHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Memuat QRIS Midtrans...';
+
+        const openSnapPopup = (snapToken, orderId) => {
+            activeSnapSession = { token: snapToken, orderId: orderId };
+            startMidtransPolling(orderId);
+
+            window.snap.pay(snapToken, {
+                onSuccess: function (result) {
+                    stopMidtransPolling();
+                    document.getElementById('midtrans_order_id').value = orderId || (result && result.order_id) || '';
+                    onQrisPaymentSuccess();
+                },
+                onPending: function () {
+                    showInlineAlert('Pesanan ' + orderId + ' tercatat BELUM LUNAS di Pesanan Saya. Selesaikan pembayaran di Simulator Midtrans, status akan otomatis berubah menjadi LUNAS.');
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                },
+                onError: function () {
+                    stopMidtransPolling();
+                    showInlineAlert('Pembayaran QRIS gagal diproses. Silakan coba lagi.');
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                },
+                onClose: function () {
+                    showInlineAlert('Pesanan ' + orderId + ' sudah tercatat di Pesanan Saya (status: BELUM LUNAS). Klik Bayar QRIS lagi untuk membuka ulang QRIS atau cek menu Pesanan Saya.');
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                }
+            });
+        };
+
+        if (activeSnapSession && activeSnapSession.token && activeSnapSession.orderId) {
+            openSnapPopup(activeSnapSession.token, activeSnapSession.orderId);
+            return;
+        }
+
+        try {
+            const response = await fetch("{{ route('pelanggan.order.midtrans_token') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({
+                    nama_pemesan: namaInput.value.trim(),
+                    no_hp_pemesan: document.getElementById('no_hp_pemesan').value.trim(),
+                    metode_pengambilan: document.getElementById('metode_pengambilan').value,
+                    payment_channel: document.getElementById('midtrans_channel').value,
+                    catatan_khusus: document.getElementById('catatan_khusus').value.trim(),
+                    items: itemsList.map((item) => ({
+                        menu_id: item.id,
+                        jumlah: item.qty
+                    }))
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || !data.snap_token) {
+                showInlineAlert(data.message || 'Gagal memulai pembayaran QRIS Midtrans.');
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+                return;
+            }
+
+            openSnapPopup(data.snap_token, data.order_id);
+        } catch (err) {
+            stopMidtransPolling();
+            showInlineAlert('Terjadi kesalahan jaringan saat menghubungi server Midtrans.');
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
+        }
     });
 
     const heroEl = document.getElementById('orderHeroDark');

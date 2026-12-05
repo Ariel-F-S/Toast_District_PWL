@@ -258,6 +258,81 @@
         border: 1px solid #ebd1bf;
         font-weight: 800;
     }
+
+    .badge-bayar-qris {
+        background: #ccfbf1;
+        color: #0f766e;
+        border: 1px solid #5eead4;
+        font-weight: 800;
+    }
+
+    .badge-bayar-bca {
+        background: #e0e7ff;
+        color: #3730a3;
+        border: 1px solid #a5b4fc;
+        font-weight: 800;
+    }
+
+    .badge-bayar-bri {
+        background: #e0f2fe;
+        color: #0369a1;
+        border: 1px solid #7dd3fc;
+        font-weight: 800;
+    }
+
+    .badge-bayar-bni {
+        background: #ffedd5;
+        color: #c2410c;
+        border: 1px solid #fdba74;
+        font-weight: 800;
+    }
+
+    .badge-bayar-tunai {
+        background: #dcfce7;
+        color: #15803d;
+        border: 1px solid #86efac;
+        font-weight: 800;
+    }
+
+    .badge-status-lunas {
+        background: #dcfce7;
+        color: #166534;
+        border: 1px solid #86efac;
+        font-weight: 800;
+    }
+
+    .badge-status-pending {
+        background: #fee2e2;
+        color: #b91c1c;
+        border: 1px solid #fca5a5;
+        font-weight: 800;
+    }
+
+    .badge-status-dp {
+        background: #fef9c3;
+        color: #a16207;
+        border: 1px solid #fde047;
+        font-weight: 800;
+    }
+
+    .btn-cek-midtrans {
+        background: linear-gradient(135deg, #24140C, #3F2417);
+        color: #F2B06B;
+        border: none;
+        border-radius: 50px;
+        padding: 7px 14px;
+        font-size: 12px;
+        font-weight: 700;
+        width: 100%;
+        margin-top: 10px;
+        cursor: pointer;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .btn-cek-midtrans:hover {
+        opacity: 0.92;
+        transform: translateY(-1px);
+    }
 </style>
 
 <!-- HEADER HERO -->
@@ -353,9 +428,35 @@
                                 <span class="client-ord-meta-label">Pengambilan:</span>
                                 <span>{{ $order->metode_pengambilan === 'dine_in' ? 'Dine-In' : 'Pick-Up (Ambil Sendiri)' }}</span>
                             </div>
+                            @php
+                                $rawMetode = strtolower($order->metode_pembayaran ?? '');
+                                $rawJenis = strtolower($order->jenis_pembayaran ?? 'qris');
+                                $bayarKey = ($rawMetode !== '' && !($rawMetode === 'cash' && $rawJenis === 'qris')) ? $rawMetode : $rawJenis;
+                                $bayarLabel = match ($bayarKey) {
+                                    'bca_va', 'bca' => 'BCA VA',
+                                    'bri_va', 'bri' => 'BRI VA',
+                                    'bni_va', 'bni' => 'BNI VA',
+                                    'cash', 'tunai' => 'TUNAI',
+                                    default => strtoupper(str_replace('_', ' ', $bayarKey)),
+                                };
+                                $bayarClass = match ($bayarKey) {
+                                    'bca_va', 'bca' => 'badge-bayar-bca',
+                                    'bri_va', 'bri' => 'badge-bayar-bri',
+                                    'bni_va', 'bni' => 'badge-bayar-bni',
+                                    'cash', 'tunai' => 'badge-bayar-tunai',
+                                    default => 'badge-bayar-qris',
+                                };
+                                $statusBayarKey = strtolower($order->status_pembayaran ?? 'belum_lunas');
+                                $statusBayarClass = match ($statusBayarKey) {
+                                    'lunas' => 'badge-status-lunas',
+                                    'dp' => 'badge-status-dp',
+                                    default => 'badge-status-pending',
+                                };
+                            @endphp
                             <div class="small mb-1">
                                 <span class="client-ord-meta-label">Pembayaran:</span>
-                                <strong>{{ strtoupper($order->jenis_pembayaran ?? 'qris') }}</strong>
+                                <span class="badge rounded-pill px-2 py-1 {{ $bayarClass }}">{{ $bayarLabel }}</span>
+                                <span class="badge rounded-pill px-2 py-1 ms-1 {{ $statusBayarClass }}">{{ strtoupper(str_replace('_', ' ', $statusBayarKey)) }}</span>
                             </div>
                             <div class="small mb-1">
                                 <span class="client-ord-meta-label">Tanggal:</span>
@@ -380,6 +481,13 @@
                             <span>Total</span>
                             <span class="client-ord-total-amount">Rp{{ number_format($order->total_harga, 0, ',', '.') }}</span>
                         </div>
+                        @if(str_contains($bayarKey, 'qris') && $statusBayarKey !== 'lunas')
+                            <button type="button"
+                                class="btn-cek-midtrans position-relative z-1 js-cek-midtrans"
+                                data-order-id="{{ $order->kode_pesanan }}">
+                                <i class="bi bi-arrow-clockwise me-1"></i> Cek Status Pembayaran Midtrans
+                            </button>
+                        @endif
                     </div>
                 </div>
             @empty
@@ -420,6 +528,40 @@
 
             card.addEventListener('mouseleave', function () {
                 card.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) translateY(0)';
+            });
+        });
+
+        document.querySelectorAll('.js-cek-midtrans').forEach(function (btn) {
+            btn.addEventListener('click', async function () {
+                const orderId = this.dataset.orderId;
+                const originalHtml = this.innerHTML;
+                this.disabled = true;
+                this.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Mengecek...';
+
+                try {
+                    const res = await fetch("{{ route('pelanggan.order.midtrans_status') }}", {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                        },
+                        body: JSON.stringify({ order_id: orderId })
+                    });
+                    const data = await res.json();
+                    if (res.ok && data.paid) {
+                        window.location.reload();
+                        return;
+                    }
+                    this.innerHTML = '<i class="bi bi-hourglass-split me-1"></i> Status: ' + String(data.transaction_status || 'pending').toUpperCase();
+                    setTimeout(() => {
+                        this.disabled = false;
+                        this.innerHTML = originalHtml;
+                    }, 2200);
+                } catch (e) {
+                    this.disabled = false;
+                    this.innerHTML = originalHtml;
+                }
             });
         });
     });

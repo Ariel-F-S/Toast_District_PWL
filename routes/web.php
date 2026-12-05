@@ -70,12 +70,16 @@ Route::middleware(['auth', 'role:kasir'])->prefix('kasir')->group(function () {
 Route::middleware(['auth'])->prefix('pelanggan')->group(function () {
     Route::get('/order', [PesananController::class, 'create'])->name('pelanggan.order');
     Route::post('/order', [PesananController::class, 'store'])->name('pelanggan.order.store');
+    Route::post('/order/midtrans-token', [PesananController::class, 'createMidtransToken'])->name('pelanggan.order.midtrans_token');
+    Route::post('/order/midtrans-status', [PesananController::class, 'checkMidtransStatus'])->name('pelanggan.order.midtrans_status');
     Route::get('/pesanan', [PesananController::class, 'riwayat'])->name('pelanggan.pesanan');
 });
 
 Route::middleware(['auth'])->group(function () {
     Route::get('/pesan', [PesananController::class, 'create'])->name('pesanan.create');
     Route::post('/pesan', [PesananController::class, 'store'])->name('pesanan.store');
+    Route::post('/pesan/midtrans-token', [PesananController::class, 'createMidtransToken'])->name('pesanan.midtrans_token');
+    Route::post('/pesan/midtrans-status', [PesananController::class, 'checkMidtransStatus'])->name('pesanan.midtrans_status');
 });
 
 Route::middleware(['auth', 'role:kasir'])->group(function () {

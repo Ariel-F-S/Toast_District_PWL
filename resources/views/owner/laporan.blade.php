@@ -315,8 +315,77 @@
     }
 
     .rep-pay-label {
+        font-size: 11px;
         font-weight: 700;
-        color: var(--td-espresso);
+        padding: 4px 10px;
+        border-radius: 50px;
+        display: inline-block;
+    }
+
+    .badge-jenis-online {
+        background-color: #DBEAFE;
+        color: #1D4ED8;
+        border: 1px solid #93C5FD;
+    }
+
+    .badge-jenis-offline {
+        background-color: #FEF3C7;
+        color: #B45309;
+        border: 1px solid #FCD34D;
+    }
+
+    .badge-jenis-catering {
+        background-color: #F3E8FF;
+        color: #7E22CE;
+        border: 1px solid #D8B4FE;
+    }
+
+    .badge-bayar-qris {
+        background-color: #CCFBF1;
+        color: #0F766E;
+        border: 1px solid #5EEAD4;
+    }
+
+    .badge-bayar-bca {
+        background-color: #E0E7FF;
+        color: #3730A3;
+        border: 1px solid #A5B4FC;
+    }
+
+    .badge-bayar-bri {
+        background-color: #E0F2FE;
+        color: #0369A1;
+        border: 1px solid #7DD3FC;
+    }
+
+    .badge-bayar-bni {
+        background-color: #FFEDD5;
+        color: #C2410C;
+        border: 1px solid #FDBA74;
+    }
+
+    .badge-bayar-tunai {
+        background-color: #DCFCE7;
+        color: #15803D;
+        border: 1px solid #86EFAC;
+    }
+
+    .badge-status-lunas {
+        background-color: #DCFCE7;
+        color: #166534;
+        border: 1px solid #86EFAC;
+    }
+
+    .badge-status-pending {
+        background-color: #FEE2E2;
+        color: #B91C1C;
+        border: 1px solid #FCA5A5;
+    }
+
+    .badge-status-dp {
+        background-color: #FEF9C3;
+        color: #A16207;
+        border: 1px solid #FDE047;
     }
 
     .rep-total-cell {
@@ -472,16 +541,48 @@
                     </thead>
                     <tbody>
                         @forelse($orders as $order)
-                            @php $items = $detailsByOrder[$order->id] ?? []; @endphp
+                            @php
+                                $items = $detailsByOrder[$order->id] ?? [];
+                                $jenisKey = strtolower($order->jenis_pesanan ?? 'offline');
+                                $jenisClass = match ($jenisKey) {
+                                    'online' => 'badge-jenis-online',
+                                    'catering' => 'badge-jenis-catering',
+                                    default => 'badge-jenis-offline',
+                                };
+                                $rawMetode = strtolower($order->metode_pembayaran ?? '');
+                                $rawJenis = strtolower($order->jenis_pembayaran ?? 'tunai');
+                                $bayarKey = ($rawMetode !== '' && !($rawMetode === 'cash' && $rawJenis === 'qris')) ? $rawMetode : $rawJenis;
+                                $bayarLabel = match ($bayarKey) {
+                                    'bca_va', 'bca' => 'BCA VA',
+                                    'bri_va', 'bri' => 'BRI VA',
+                                    'bni_va', 'bni' => 'BNI VA',
+                                    'cash', 'tunai' => 'TUNAI',
+                                    default => strtoupper(str_replace('_', ' ', $bayarKey)),
+                                };
+                                $bayarClass = match ($bayarKey) {
+                                    'bca_va', 'bca' => 'badge-bayar-bca',
+                                    'bri_va', 'bri' => 'badge-bayar-bri',
+                                    'bni_va', 'bni' => 'badge-bayar-bni',
+                                    'cash', 'tunai' => 'badge-bayar-tunai',
+                                    default => 'badge-bayar-qris',
+                                };
+                                $statusBayarKey = strtolower($order->status_pembayaran ?? 'belum_lunas');
+                                $statusBayarClass = match ($statusBayarKey) {
+                                    'lunas' => 'badge-status-lunas',
+                                    'dp' => 'badge-status-dp',
+                                    default => 'badge-status-pending',
+                                };
+                            @endphp
                             <tr>
                                 <td class="rep-code-cell">{{ $order->kode_pesanan }}</td>
                                 <td class="rep-time-cell">{{ \Carbon\Carbon::parse($order->created_at)->format('d/m/Y H:i') }}</td>
                                 <td>{{ $order->nama_pemesan }}</td>
                                 <td>
-                                    <span class="rep-type-badge">
-                                        {{ strtoupper($order->jenis_pesanan ?? 'offline') }}
+                                    <span class="rep-type-badge {{ $jenisClass }}">
+                                        {{ strtoupper($jenisKey) }}
                                     </span>
-                                    <span class="ms-1 rep-pay-label">{{ strtoupper($order->jenis_pembayaran ?? 'tunai') }}</span>
+                                    <span class="ms-1 rep-pay-label {{ $bayarClass }}">{{ $bayarLabel }}</span>
+                                    <span class="ms-1 rep-pay-label {{ $statusBayarClass }}">{{ strtoupper(str_replace('_', ' ', $statusBayarKey)) }}</span>
                                 </td>
                                 <td>
                                     @foreach($items as $d)
