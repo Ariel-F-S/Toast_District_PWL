@@ -6,6 +6,30 @@
     $jamBukaOutlet = $jamBukaOutlet ?? (optional($masterProfile)->jam_operasional ?? '10.00 - 22.00 WIB');
     $linkMapsOutlet = $linkMapsOutlet ?? (optional($masterProfile)->link_maps ?? 'https://share.google/4CLo2bwQs0Di09MrX');
     $namaBrand = $namaBrand ?? (optional($masterProfile)->nama_usaha ?? 'toast.district');
+
+    $logoCandidates = [
+        'images/logo-toast.png',
+        'images/logo.png',
+        'images/toast-logo.png',
+        'images/logo.jpg',
+        'images/logo.jpeg',
+        'images/logo.webp',
+        'images/logo.svg',
+        'favicon.png',
+        'favicon.ico',
+    ];
+
+    $resolvedLogoRel = null;
+    foreach ($logoCandidates as $candidate) {
+        if (file_exists(public_path($candidate))) {
+            $resolvedLogoRel = $candidate;
+            break;
+        }
+    }
+
+    $logoUrl = $resolvedLogoRel
+        ? asset($resolvedLogoRel) . '?v=' . filemtime(public_path($resolvedLogoRel))
+        : null;
 @endphp
 
 <!DOCTYPE html>
@@ -16,6 +40,12 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>@yield('title', 'Toast.district')</title>
+
+    @if($logoUrl)
+        <link rel="icon" href="{{ $logoUrl }}">
+        <link rel="shortcut icon" href="{{ $logoUrl }}">
+        <link rel="apple-touch-icon" href="{{ $logoUrl }}">
+    @endif
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -44,9 +74,7 @@
             --td-soft-cream: #CBBBA8;
         }
 
-        * {
-            margin: 0;
-            padding: 0;
+        *, *::before, *::after {
             box-sizing: border-box;
         }
 
@@ -54,6 +82,7 @@
             font-family: 'Poppins', sans-serif;
             background-color: var(--cream);
             color: var(--dark-brown);
+            margin: 0;
         }
 
         h1, h2, h3, h4 {
@@ -194,6 +223,21 @@
             color: var(--orange);
         }
 
+        .footer-logo-badge {
+            width: 28px;
+            height: 28px;
+            object-fit: cover;
+            border-radius: 50%;
+            background: #F8F3EA;
+            border: 1.5px solid var(--td-amber);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--td-espresso);
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
         .footer-giant-word {
             font-family: Georgia, 'Times New Roman', serif;
             font-size: clamp(2.8rem, 11.2vw, 10.2rem);
@@ -281,9 +325,15 @@
 
             <div class="d-flex flex-wrap justify-content-between align-items-center small" style="color: var(--td-soft-cream);">
                 <div class="d-flex align-items-center gap-2">
-                    <img src="{{ asset('images/logo-toast.png') }}"
-                         alt="Logo Toast.district"
-                         style="width: 28px; height: 28px; object-fit: cover; border-radius: 50%; background: #F8F3EA; border: 1.5px solid var(--td-amber);">
+                    @if($logoUrl)
+                        <img src="{{ $logoUrl }}"
+                             alt="Logo {{ $namaBrand }}"
+                             class="footer-logo-badge">
+                    @else
+                        <span class="footer-logo-badge">
+                            <i class="bi bi-cup-hot-fill"></i>
+                        </span>
+                    @endif
                     <span>&copy; {{ date('Y') }} {{ $namaBrand }}. All rights reserved.</span>
                 </div>
                 <span>A Little Toast, A Lot of Happiness</span>
