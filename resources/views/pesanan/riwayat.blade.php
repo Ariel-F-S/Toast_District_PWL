@@ -42,7 +42,7 @@
     }
 
     /* =========================================
-       1. HEADER DARK LUXURY
+1. HEADER DARK LUXURY
        ========================================= */
     .client-ord-hero-dark {
         position: relative;
@@ -135,7 +135,7 @@
     }
 
     /* =========================================
-       2. KARTU RIWAYAT PESANAN
+2. KARTU RIWAYAT PESANAN
        ========================================= */
     .client-ord-page-wrap {
         background: var(--td-cream);
@@ -315,6 +315,73 @@
         font-weight: 800;
     }
 
+    .client-ord-va-box {
+        background: #FFF9F2;
+        border: 1px dashed #C87D4B;
+        border-radius: 14px;
+        padding: 10px 12px;
+        margin-top: 10px;
+        font-size: 12px;
+        color: var(--td-espresso);
+    }
+
+    .client-ord-va-number {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 13px;
+        font-weight: 800;
+        color: #24140C;
+        letter-spacing: 0.4px;
+        word-break: break-all;
+    }
+
+    .btn-copy-va {
+        background: #F8F3EA;
+        color: #24140C;
+        border: 1px solid #E3D3C0;
+        border-radius: 999px;
+        padding: 2px 9px;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn-copy-va:hover {
+        background: #F2B06B;
+        border-color: #C87D4B;
+    }
+
+    .client-ord-pay-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        margin-top: 10px;
+    }
+
+    .btn-bayar-pesanan {
+        background: linear-gradient(135deg, var(--td-amber) 0%, var(--td-caramel) 100%);
+        color: var(--td-espresso);
+        border: none;
+        border-radius: 50px;
+        padding: 8px 14px;
+        font-size: 12.5px;
+        font-weight: 800;
+        width: 100%;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-bayar-pesanan:hover {
+        color: var(--td-espresso);
+        transform: translateY(-1px);
+        box-shadow: 0 6px 16px rgba(200, 125, 75, 0.32);
+    }
+
     .btn-cek-midtrans {
         background: linear-gradient(135deg, #24140C, #3F2417);
         color: #F2B06B;
@@ -324,7 +391,6 @@
         font-size: 12px;
         font-weight: 700;
         width: 100%;
-        margin-top: 10px;
         cursor: pointer;
         transition: opacity 0.2s ease, transform 0.2s ease;
     }
@@ -361,7 +427,6 @@
     <div class="container">
 
         @php
-            // Mengurutkan pesanan: Menunggu (1) -> Siap/Diproses (2) -> Selesai (3) -> Dibatalkan (4)
             $sortedOrders = $orders->sortBy(function ($order) {
                 $status = strtolower($order->status_pesanan);
 
@@ -408,9 +473,39 @@
 
                         default => 'status-default',
                     };
+
+                    $rawMetode = strtolower($order->metode_pembayaran ?? '');
+                    $rawJenis = strtolower($order->jenis_pembayaran ?? 'qris');
+                    $bayarKey = ($rawMetode !== '' && !($rawMetode === 'cash' && $rawJenis === 'qris')) ? $rawMetode : $rawJenis;
+                    $bayarLabel = match ($bayarKey) {
+                        'bca_va', 'bca' => 'BCA VA',
+                        'bri_va', 'bri' => 'BRI VA',
+                        'bni_va', 'bni' => 'BNI VA',
+                        'cash', 'tunai' => 'TUNAI',
+                        default => strtoupper(str_replace('_', ' ', $bayarKey)),
+                    };
+                    $bayarClass = match ($bayarKey) {
+                        'bca_va', 'bca' => 'badge-bayar-bca',
+                        'bri_va', 'bri' => 'badge-bayar-bri',
+                        'bni_va', 'bni' => 'badge-bayar-bni',
+                        'cash', 'tunai' => 'badge-bayar-tunai',
+                        default => 'badge-bayar-qris',
+                    };
+                    $statusBayarKey = strtolower($order->status_pembayaran ?? 'belum_lunas');
+                    $statusBayarClass = match ($statusBayarKey) {
+                        'lunas' => 'badge-status-lunas',
+                        'dp' => 'badge-status-dp',
+                        default => 'badge-status-pending',
+                    };
+                    $isBatal = str_contains($status, 'batal') || str_contains($status, 'tolak');
+                    $bisaBayarOnline = !$isBatal && $statusBayarKey !== 'lunas' && !in_array($bayarKey, ['cash', 'tunai'], true);
+
+                    $vaNumber = $order->va_number ?? ($order->virtual_account ?? ($order->nomor_va ?? ''));
+                    $paymentUrl = $order->payment_url ?? ($order->redirect_url ?? ($order->snap_redirect_url ?? ''));
+                    $snapToken = $order->snap_token ?? '';
                 @endphp
                 <div class="col-md-6 col-lg-4">
-                    <div class="client-ord-card js-client-ord-tilt">
+                    <div class="client-ord-card js-client-ord-tilt" data-order-code="{{ $order->kode_pesanan }}">
                         <div class="client-ord-card-sheen"></div>
                         <div class="position-relative z-1">
                             <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
@@ -428,31 +523,6 @@
                                 <span class="client-ord-meta-label">Pengambilan:</span>
                                 <span>{{ $order->metode_pengambilan === 'dine_in' ? 'Dine-In' : 'Pick-Up (Ambil Sendiri)' }}</span>
                             </div>
-                            @php
-                                $rawMetode = strtolower($order->metode_pembayaran ?? '');
-                                $rawJenis = strtolower($order->jenis_pembayaran ?? 'qris');
-                                $bayarKey = ($rawMetode !== '' && !($rawMetode === 'cash' && $rawJenis === 'qris')) ? $rawMetode : $rawJenis;
-                                $bayarLabel = match ($bayarKey) {
-                                    'bca_va', 'bca' => 'BCA VA',
-                                    'bri_va', 'bri' => 'BRI VA',
-                                    'bni_va', 'bni' => 'BNI VA',
-                                    'cash', 'tunai' => 'TUNAI',
-                                    default => strtoupper(str_replace('_', ' ', $bayarKey)),
-                                };
-                                $bayarClass = match ($bayarKey) {
-                                    'bca_va', 'bca' => 'badge-bayar-bca',
-                                    'bri_va', 'bri' => 'badge-bayar-bri',
-                                    'bni_va', 'bni' => 'badge-bayar-bni',
-                                    'cash', 'tunai' => 'badge-bayar-tunai',
-                                    default => 'badge-bayar-qris',
-                                };
-                                $statusBayarKey = strtolower($order->status_pembayaran ?? 'belum_lunas');
-                                $statusBayarClass = match ($statusBayarKey) {
-                                    'lunas' => 'badge-status-lunas',
-                                    'dp' => 'badge-status-dp',
-                                    default => 'badge-status-pending',
-                                };
-                            @endphp
                             <div class="small mb-1">
                                 <span class="client-ord-meta-label">Pembayaran:</span>
                                 <span class="badge rounded-pill px-2 py-1 {{ $bayarClass }}">{{ $bayarLabel }}</span>
@@ -477,17 +547,53 @@
                             </div>
                         </div>
 
-                        <div class="client-ord-total-row position-relative z-1">
-                            <span>Total</span>
-                            <span class="client-ord-total-amount">Rp{{ number_format($order->total_harga, 0, ',', '.') }}</span>
+                        <div class="position-relative z-1">
+                            <div class="client-ord-total-row">
+                                <span>Total</span>
+                                <span class="client-ord-total-amount">Rp{{ number_format($order->total_harga, 0, ',', '.') }}</span>
+                            </div>
+
+                            @if($bisaBayarOnline)
+                                <div class="client-ord-va-box js-va-box" @if(empty($vaNumber) && empty($paymentUrl)) style="display:none;" @endif>
+                                    <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                                        <strong class="js-va-label">
+                                            {{ !empty($vaNumber) ? 'Nomor VA (' . $bayarLabel . ')' : 'Instruksi Pembayaran ' . $bayarLabel }}
+                                        </strong>
+                                        @if(!empty($vaNumber))
+                                            <button type="button" class="btn-copy-va js-copy-va" data-va="{{ $vaNumber }}">
+                                                <i class="bi bi-clipboard"></i> Salin
+                                            </button>
+                                        @endif
+                                    </div>
+                                    <div class="client-ord-va-number js-va-number">{{ $vaNumber }}</div>
+                                    <div class="text-muted mt-1 js-va-hint" style="font-size: 11px;">
+                                        Transfer tepat Rp{{ number_format($order->total_harga, 0, ',', '.') }}, lalu klik Cek Status Pembayaran Midtrans.
+                                    </div>
+                                    <div class="mt-2 js-va-link-wrap" @if(empty($paymentUrl)) style="display:none;" @endif>
+                                        <a href="{{ $paymentUrl ?: '#' }}" target="_blank" rel="noopener noreferrer" class="small fw-bold text-decoration-underline js-va-link" style="color:#9a5738;">
+                                            Buka Halaman / QRIS Pembayaran
+                                        </a>
+                                    </div>
+                                </div>
+
+                                <div class="client-ord-pay-actions">
+                                    <button type="button"
+                                        class="btn-bayar-pesanan js-bayar-pesanan"
+                                        data-order-id="{{ $order->kode_pesanan }}"
+                                        data-snap-token="{{ $snapToken }}"
+                                        data-payment-url="{{ $paymentUrl }}"
+                                        data-va-number="{{ $vaNumber }}"
+                                        data-total="{{ $order->total_harga }}">
+                                        <i class="bi bi-wallet2"></i> Bayar Sekarang
+                                    </button>
+                                    <button type="button"
+                                        class="btn-cek-midtrans js-cek-midtrans"
+                                        data-order-id="{{ $order->kode_pesanan }}">
+                                        <i class="bi bi-arrow-clockwise me-1"></i> Cek Status Pembayaran Midtrans
+                                    </button>
+                                </div>
+                            @endif
                         </div>
-                        @if(str_contains($bayarKey, 'qris') && $statusBayarKey !== 'lunas')
-                            <button type="button"
-                                class="btn-cek-midtrans position-relative z-1 js-cek-midtrans"
-                                data-order-id="{{ $order->kode_pesanan }}">
-                                <i class="bi bi-arrow-clockwise me-1"></i> Cek Status Pembayaran Midtrans
-                            </button>
-                        @endif
                     </div>
                 </div>
             @empty
@@ -531,9 +637,135 @@
             });
         });
 
+        function applyPaymentInstruction(card, payload, fallbackTotal) {
+            if (!card) return;
+            const vaBox = card.querySelector('.js-va-box');
+            const vaNumberEl = card.querySelector('.js-va-number');
+            const vaLabelEl = card.querySelector('.js-va-label');
+            const vaHintEl = card.querySelector('.js-va-hint');
+            const vaLinkWrap = card.querySelector('.js-va-link-wrap');
+            const vaLinkEl = card.querySelector('.js-va-link');
+
+            const va = payload.va_number || (Array.isArray(payload.va_numbers) && payload.va_numbers[0] ? payload.va_numbers[0].va_number : '') || '';
+            const bank = (payload.bank || (Array.isArray(payload.va_numbers) && payload.va_numbers[0] ? payload.va_numbers[0].bank : '') || '').toUpperCase();
+            const payUrl = payload.payment_url || payload.redirect_url || '';
+
+            if (vaBox && (va || payUrl)) {
+                vaBox.style.display = 'block';
+                if (vaNumberEl) vaNumberEl.textContent = va || '';
+                if (vaLabelEl) vaLabelEl.textContent = va ? `Nomor VA${bank ? ' (' + bank + ')' : ''}` : 'Instruksi Pembayaran';
+                if (vaHintEl && fallbackTotal) {
+                    const formatted = Number(fallbackTotal).toLocaleString('id-ID');
+                    vaHintEl.textContent = va
+                        ? `Transfer ke nomor VA di atas sebesar Rp${formatted}, lalu klik Cek Status Pembayaran Midtrans.`
+                        : `Selesaikan pembayaran sebesar Rp${formatted}, lalu klik Cek Status Pembayaran Midtrans.`;
+                }
+                if (vaLinkWrap && vaLinkEl) {
+                    if (payUrl) {
+                        vaLinkEl.href = payUrl;
+                        vaLinkWrap.style.display = 'block';
+                    } else {
+                        vaLinkWrap.style.display = 'none';
+                    }
+                }
+            }
+        }
+
+        document.querySelectorAll('.js-copy-va').forEach(function (copyBtn) {
+            copyBtn.addEventListener('click', async function () {
+                const vaText = this.dataset.va || this.closest('.js-va-box')?.querySelector('.js-va-number')?.textContent?.trim() || '';
+                if (!vaText) return;
+                try {
+                    await navigator.clipboard.writeText(vaText);
+                    const prev = this.innerHTML;
+                    this.innerHTML = '<i class="bi bi-check2"></i> Tersalin';
+                    setTimeout(() => { this.innerHTML = prev; }, 1600);
+                } catch (e) {}
+            });
+        });
+
+        document.querySelectorAll('.js-bayar-pesanan').forEach(function (btn) {
+            btn.addEventListener('click', async function () {
+                const card = this.closest('.client-ord-card');
+                const orderId = this.dataset.orderId;
+                const directUrl = this.dataset.paymentUrl;
+                const directToken = this.dataset.snapToken;
+                const directVa = this.dataset.vaNumber;
+                const total = this.dataset.total;
+
+                if (directToken && window.snap && typeof window.snap.pay === 'function') {
+                    window.snap.pay(directToken, {
+                        onSuccess: () => window.location.reload(),
+                        onPending: () => window.location.reload(),
+                    });
+                    return;
+                }
+
+                if (directVa) {
+                    applyPaymentInstruction(card, { va_number: directVa }, total);
+                    card?.querySelector('.js-va-box')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    return;
+                }
+
+                if (directUrl) {
+                    window.open(directUrl, '_blank', 'noopener,noreferrer');
+                    return;
+                }
+
+                const originalHtml = this.innerHTML;
+                this.disabled = true;
+                this.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Memuat instruksi...';
+
+                try {
+                    const res = await fetch("{{ route('pelanggan.order.midtrans_status') }}", {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                        },
+                        body: JSON.stringify({ order_id: orderId })
+                    });
+                    const data = await res.json();
+
+                    if (res.ok && data.paid) {
+                        window.location.reload();
+                        return;
+                    }
+
+                    if (data.snap_token && window.snap && typeof window.snap.pay === 'function') {
+                        window.snap.pay(data.snap_token, {
+                            onSuccess: () => window.location.reload(),
+                            onPending: () => window.location.reload(),
+                        });
+                        return;
+                    }
+
+                    applyPaymentInstruction(card, data, total);
+                    const hasInstruction = Boolean(
+                        data.va_number ||
+                        (Array.isArray(data.va_numbers) && data.va_numbers.length > 0) ||
+                        data.payment_url ||
+                        data.redirect_url
+                    );
+
+                    if (!hasInstruction) {
+                        alert(data.message || 'Nomor VA belum tersedia pada respons Midtrans. Pastikan endpoint midtrans_status mengembalikan va_number/payment_url atau lakukan checkout ulang.');
+                    }
+                } catch (e) {
+                    alert('Gagal memuat instruksi pembayaran Midtrans. Coba cek status pembayaran beberapa saat lagi.');
+                } finally {
+                    this.disabled = false;
+                    this.innerHTML = originalHtml;
+                }
+            });
+        });
+
         document.querySelectorAll('.js-cek-midtrans').forEach(function (btn) {
             btn.addEventListener('click', async function () {
+                const card = this.closest('.client-ord-card');
                 const orderId = this.dataset.orderId;
+                const total = card?.querySelector('.js-bayar-pesanan')?.dataset.total;
                 const originalHtml = this.innerHTML;
                 this.disabled = true;
                 this.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Mengecek...';
@@ -553,6 +785,7 @@
                         window.location.reload();
                         return;
                     }
+                    applyPaymentInstruction(card, data, total);
                     this.innerHTML = '<i class="bi bi-hourglass-split me-1"></i> Status: ' + String(data.transaction_status || 'pending').toUpperCase();
                     setTimeout(() => {
                         this.disabled = false;

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Menu;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -267,7 +268,6 @@ class PesananController extends Controller
                 }
 
                 $orderId = 'ORD-' . now()->format('Ymd-His') . '-' . strtoupper(substr(uniqid(), -4));
-
                 $channel = $validated['payment_channel'] ?? 'bca_va';
 
                 $dbOrderId = DB::table('orders')->insertGetId([
@@ -309,7 +309,7 @@ class PesananController extends Controller
                         'order_id'     => $orderId,
                         'gross_amount' => (int) round($totalHarga),
                     ],
-                    'enabled_payments' => [$validated['payment_channel'] ?? 'bca_va'],
+                    'enabled_payments' => [$channel],
                     'item_details'     => $itemDetails,
                     'customer_details' => [
                         'first_name' => trim($validated['nama_pemesan']),
@@ -319,6 +319,7 @@ class PesananController extends Controller
                 ];
 
                 $snapToken = \Midtrans\Snap::getSnapToken($params);
+                Cache::put("midtrans_snap_token_{$orderId}", $snapToken, now()->addDay());
 
                 return [
                     'snap_token'  => $snapToken,
@@ -352,19 +353,28 @@ class PesananController extends Controller
             return response()->json(['status' => 'error', 'message' => 'Server key belum dikonfigurasi.'], 422);
         }
 
-        $trxStatus = $this->syncMidtransPaymentStatus($validated['order_id']);
+        $details = $this->fetchMidtransTransactionDetails($validated['order_id']);
+        $trxStatus = $details['transaction_status'];
+        $snapToken = Cache::get("midtrans_snap_token_{$validated['order_id']}");
 
         return response()->json([
             'transaction_status' => $trxStatus,
             'paid'               => in_array($trxStatus, ['settlement', 'capture'], true),
+            'va_number'          => $details['va_number'],
+            'bank'               => $details['bank'],
+            'snap_token'         => $snapToken,
         ]);
     }
 
-    private function syncMidtransPaymentStatus(string $orderCode): string
+    private function fetchMidtransTransactionDetails(string $orderCode): array
     {
         $serverKey = (string) config('midtrans.server_key');
         if ($serverKey === '' || str_contains($serverKey, 'xxxx')) {
-            return 'pending';
+            return [
+                'transaction_status' => 'pending',
+                'va_number'          => null,
+                'bank'               => null,
+            ];
         }
 
         \Midtrans\Config::$serverKey = $serverKey;
@@ -372,9 +382,33 @@ class PesananController extends Controller
 
         try {
             $status = \Midtrans\Transaction::status($orderCode);
+
             $trxStatus = is_object($status)
                 ? ($status->transaction_status ?? 'pending')
                 : ($status['transaction_status'] ?? 'pending');
+
+            $vaNumber = null;
+            $bank = null;
+
+            $vaNumbers = is_object($status)
+                ? ($status->va_numbers ?? [])
+                : ($status['va_numbers'] ?? []);
+
+            if (!empty($vaNumbers) && isset($vaNumbers[0])) {
+                $firstVa = $vaNumbers[0];
+                $vaNumber = is_object($firstVa) ? ($firstVa->va_number ?? null) : ($firstVa['va_number'] ?? null);
+                $bank = is_object($firstVa) ? ($firstVa->bank ?? null) : ($firstVa['bank'] ?? null);
+            }
+
+            if (!$vaNumber) {
+                $permataVa = is_object($status)
+                    ? ($status->permata_va_number ?? null)
+                    : ($status['permata_va_number'] ?? null);
+                if ($permataVa) {
+                    $vaNumber = $permataVa;
+                    $bank = 'permata';
+                }
+            }
 
             if (in_array($trxStatus, ['settlement', 'capture'], true)) {
                 $order = DB::table('orders')->where('kode_pesanan', $orderCode)->first();
@@ -389,10 +423,23 @@ class PesananController extends Controller
                 }
             }
 
-            return $trxStatus;
+            return [
+                'transaction_status' => $trxStatus,
+                'va_number'          => $vaNumber,
+                'bank'               => $bank,
+            ];
         } catch (\Throwable $e) {
-            return 'pending';
+            return [
+                'transaction_status' => 'pending',
+                'va_number'          => null,
+                'bank'               => null,
+            ];
         }
+    }
+
+    private function syncMidtransPaymentStatus(string $orderCode): string
+    {
+        return $this->fetchMidtransTransactionDetails($orderCode)['transaction_status'];
     }
 
     public function riwayat()
