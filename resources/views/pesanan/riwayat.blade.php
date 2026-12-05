@@ -800,4 +800,4 @@
     });
 </script>
 
-@endsection
+@endsecti`on

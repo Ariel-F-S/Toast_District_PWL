@@ -138,7 +138,7 @@
         transform: translateY(-2px) scale(1.04);
     }
 
-    .btn-owner-filter {
+    .btn-owner-reset {
         background: var(--td-espresso);
         color: var(--td-amber);
         border: 1.5px solid var(--td-espresso);
@@ -150,28 +150,11 @@
         transition: all 0.22s ease;
     }
 
-    .btn-owner-filter:hover {
+    .btn-owner-reset:hover {
         background: linear-gradient(135deg, var(--td-amber) 0%, var(--td-caramel) 100%);
         color: var(--td-espresso);
         border-color: var(--td-caramel);
         transform: translateY(-1px);
-    }
-
-    .btn-owner-reset {
-        background: #EFE4D4;
-        color: var(--td-espresso);
-        border: 1.5px solid #D9C4AA;
-        border-radius: 50px;
-        padding: 9px 18px;
-        font-size: 13px;
-        font-weight: 700;
-        transition: all 0.22s ease;
-    }
-
-    .btn-owner-reset:hover {
-        background: var(--td-espresso);
-        color: var(--td-cream);
-        border-color: var(--td-espresso);
     }
 
     /* =========================================
@@ -413,11 +396,11 @@
             </div>
         @endif
 
-        <!-- Filter & Pencarian -->
+        <!-- Filter & Pencarian (otomatis submit, tanpa tombol Filter) -->
         <div class="owner-card mb-4">
             <div class="card-body p-3 p-md-4">
                 <form id="ownerMenuFilterForm" action="{{ route('owner.menus.index') }}" method="GET" class="row g-2 align-items-center">
-                    <div class="col-md-5">
+                    <div class="col-md-6">
                         <input type="text"
                                id="ownerMenuSearchInput"
                                name="search"
@@ -433,13 +416,8 @@
                             <option value="asin" {{ request('kategori') === 'asin' ? 'selected' : '' }}>Salted Toast (Asin)</option>
                         </select>
                     </div>
-                    <div class="col-md-3 d-flex gap-2">
-                        <button type="submit" class="btn-owner-filter w-100">
-                            <i class="bi bi-funnel-fill me-1"></i> Filter
-                        </button>
-                        @if(request('search') || (request('kategori') && request('kategori') !== 'all'))
-                            <a href="{{ route('owner.menus.index') }}" class="btn-owner-reset text-decoration-none">Reset</a>
-                        @endif
+                    <div class="col-md-2 d-flex">
+                        <a href="{{ route('owner.menus.index') }}" class="btn-owner-reset text-decoration-none w-100 text-center"><i class="bi bi-arrow-counterclockwise me-1"></i> Reset</a>
                     </div>
                 </form>
             </div>

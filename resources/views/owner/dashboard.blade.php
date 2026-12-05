@@ -355,7 +355,7 @@
                 <div class="dash-kpi-card js-dash-tilt d-flex flex-column justify-content-between">
                     <div class="dash-kpi-sheen"></div>
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="dash-kpi-label">Tunai vs QRIS</span>
+                        <span class="dash-kpi-label">Tunai / Non Tunai</span>
                         <span class="dash-kpi-icon"><i class="bi bi-qr-code-scan"></i></span>
                     </div>
                     <div class="small dash-kpi-value">
@@ -364,7 +364,7 @@
                             <strong>Rp{{ number_format($pendapatanTunai ?? 0, 0, ',', '.') }}</strong>
                         </div>
                         <div class="d-flex justify-content-between mt-1">
-                            <span class="dash-kpi-label">QRIS:</span>
+                            <span class="dash-kpi-label">Non Tunai:</span>
                             <strong>Rp{{ number_format($pendapatanQris ?? 0, 0, ',', '.') }}</strong>
                         </div>
                     </div>

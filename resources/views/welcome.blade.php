@@ -685,10 +685,31 @@
         transition: background-color 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
-    .tilt-menu-card:hover .btn-buy-pill {
+    .btn-buy-pill:hover {
         background-color: var(--td-caramel);
         color: var(--td-espresso);
         transform: scale(1.07);
+    }
+
+    .btn-detail-pill {
+        position: relative;
+        z-index: 3;
+        border: 1px solid var(--td-caramel);
+        color: var(--td-espresso);
+        background: transparent;
+        font-size: 13px;
+        font-weight: 600;
+        padding: 6px 12px;
+        border-radius: 50px;
+        cursor: pointer;
+        transition: background-color 0.25s ease, color 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .btn-detail-pill:hover {
+        background-color: var(--td-espresso);
+        border-color: var(--td-espresso);
+        color: var(--td-amber);
+        transform: scale(1.03);
     }
 
     /* =========================================
@@ -932,6 +953,88 @@
     .slam-reveal.revealed {
         opacity: 1;
         transform: translateY(0) scale(1);
+    }
+
+    /* =========================================
+8. POPUP DETAIL MENU
+       ========================================= */
+    .detail-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        background: rgba(10, 5, 3, 0.62);
+        backdrop-filter: blur(4px);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+
+    .detail-overlay.open {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    .detail-card {
+        position: relative;
+        width: 100%;
+        max-width: 400px;
+        background: linear-gradient(160deg, #2C1B12 0%, #1A0F0A 100%);
+        border: 1.5px solid rgba(242, 176, 107, 0.45);
+        border-radius: 24px;
+        overflow: hidden;
+        box-shadow: 0 26px 54px rgba(0, 0, 0, 0.55);
+        transform: translateY(20px) scale(0.96);
+        transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .detail-overlay.open .detail-card {
+        transform: translateY(0) scale(1);
+    }
+
+    .detail-card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 16px;
+        border-bottom: 1px solid rgba(242, 176, 107, 0.18);
+    }
+
+    .detail-close {
+        background: transparent;
+        border: none;
+        color: var(--td-cream);
+        font-size: 20px;
+        line-height: 1;
+        cursor: pointer;
+        opacity: 0.8;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .detail-close:hover {
+        opacity: 1;
+        transform: scale(1.1);
+    }
+
+    .detail-img-stage {
+        background: radial-gradient(circle at center, #3A2114 0%, #1A0F0A 80%);
+        padding: 18px;
+        text-align: center;
+        border-bottom: 1px solid rgba(242, 176, 107, 0.18);
+    }
+
+    .detail-img-stage img {
+        width: 100%;
+        height: 220px;
+        object-fit: contain;
+        filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.6));
+    }
+
+    .detail-card-body {
+        padding: 18px 20px 20px;
     }
 
     @media (max-width: 991px) {
@@ -1279,7 +1382,6 @@
                     $isSweet = in_array(strtolower($menu->kategori ?? ''), ['sweet', 'manis']);
                     $catSlug = $isSweet ? 'sweet' : 'salted';
                     $isBestSeller = $checkIsBestSeller($menu->nama_menu);
-                    $menuDetailUrl = url('/menu') . '#menu-item-' . ($menu->id ?? $idx);
                 @endphp
                 <div class="col-12 col-sm-6 col-lg-3 slam-reveal menu-grid-item"
                      data-category="{{ $catSlug }}"
@@ -1300,7 +1402,7 @@
                                     </span>
                                 @endif
 
-                                <a href="{{ $menuDetailUrl }}">
+                                <a href="#" class="js-detail-image-link">
                                     @if ($menuImg)
                                         <img src="{{ $menuImg }}" alt="{{ $menu->nama_menu }}">
                                     @else
@@ -1323,11 +1425,17 @@
                                     + Pesan
                                 </a>
                             </div>
-                            <a href="{{ $menuDetailUrl }}"
-                               class="btn btn-sm rounded-pill fw-semibold w-100"
-                               style="position: relative; z-index: 3; border: 1px solid var(--td-caramel); color: var(--td-espresso); background: transparent;">
+                            <button type="button"
+                                    class="btn-detail-pill w-100 js-open-detail"
+                                    data-name="{{ $menu->nama_menu }}"
+                                    data-desc="{{ $menu->deskripsi ?? 'Dipanggang hangat dengan isian melimpah' }}"
+                                    data-price="{{ !empty($menu->harga) ? 'Rp' . number_format($menu->harga, 0, ',', '.') : 'Signature' }}"
+                                    data-img="{{ $menuImg }}"
+                                    data-category="{{ $isSweet ? 'Sweet Toast' : 'Salted Toast' }}"
+                                    data-sweet="{{ $isSweet ? '1' : '0' }}"
+                                    data-bestseller="{{ $isBestSeller ? '1' : '0' }}">
                                 <i class="bi bi-eye me-1"></i> Detail
-                            </a>
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -1546,6 +1654,43 @@
     </div>
 </section>
 
+<!-- =========================================================
+6. POPUP DETAIL MENU
+     ========================================================= -->
+<div class="detail-overlay" id="menuDetailOverlay" aria-hidden="true">
+    <div class="detail-card" role="dialog" aria-modal="true">
+        <div class="detail-card-head">
+            <div class="d-flex gap-2">
+                <span class="badge rounded-pill" id="detailCategoryBadge"></span>
+                <span class="badge rounded-pill badge-bestseller-gold d-none" id="detailBestBadge">
+                    <i class="bi bi-award-fill me-1"></i>Best Seller
+                </span>
+            </div>
+            <button type="button" class="detail-close" id="detailCloseBtn" aria-label="Tutup">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+
+        <div class="detail-img-stage">
+            <img src="" alt="" id="detailImg">
+        </div>
+
+        <div class="detail-card-body">
+            <h3 class="h5 fw-bold text-white mb-1" id="detailName" style="font-family: Georgia, 'Times New Roman', serif;"></h3>
+            <p class="small mb-3" id="detailDesc" style="color: var(--td-soft-cream); line-height: 1.6;"></p>
+
+            <div class="pt-3 mb-3" style="border-top: 1px solid rgba(248, 243, 234, 0.14);">
+                <small class="d-block" style="color: var(--td-soft-cream);">Harga</small>
+                <span class="h5 fw-bold mb-0" id="detailPrice" style="color: var(--td-amber);"></span>
+            </div>
+
+            <a href="{{ $orderHref }}" class="btn-explosive-cta w-100 justify-content-center">
+                <i class="bi bi-bag-heart-fill"></i> Pesan Sekarang
+            </a>
+        </div>
+    </div>
+</div>
+
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const heroEl = document.getElementById('explosiveHero');
@@ -1763,7 +1908,64 @@
             btn.addEventListener('mouseenter', switchCraft);
         });
 
-        // 6. Scroll Reveal Observer
+        // 6. Popup Detail Menu
+        const detailOverlay = document.getElementById('menuDetailOverlay');
+        const detailCategoryBadge = document.getElementById('detailCategoryBadge');
+        const detailBestBadge = document.getElementById('detailBestBadge');
+        const detailImg = document.getElementById('detailImg');
+        const detailName = document.getElementById('detailName');
+        const detailDesc = document.getElementById('detailDesc');
+        const detailPrice = document.getElementById('detailPrice');
+
+        function openDetail(btn) {
+            if (!detailOverlay) return;
+
+            const isSweet = btn.dataset.sweet === '1';
+            detailCategoryBadge.textContent = btn.dataset.category;
+            detailCategoryBadge.className = 'badge rounded-pill ' + (isSweet ? 'badge-sweet-pill' : 'badge-salty-pill');
+            detailBestBadge.classList.toggle('d-none', btn.dataset.bestseller !== '1');
+
+            detailImg.src = btn.dataset.img || '';
+            detailImg.alt = btn.dataset.name;
+            detailName.textContent = btn.dataset.name;
+            detailDesc.textContent = btn.dataset.desc;
+            detailPrice.textContent = btn.dataset.price;
+
+            detailOverlay.classList.add('open');
+            detailOverlay.setAttribute('aria-hidden', 'false');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDetail() {
+            if (!detailOverlay) return;
+            detailOverlay.classList.remove('open');
+            detailOverlay.setAttribute('aria-hidden', 'true');
+            document.body.style.overflow = '';
+        }
+
+        document.querySelectorAll('.js-open-detail').forEach(btn => {
+            btn.addEventListener('click', () => openDetail(btn));
+        });
+
+        document.querySelectorAll('.js-detail-image-link').forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const detailBtn = link.closest('.tilt-menu-card').querySelector('.js-open-detail');
+                if (detailBtn) openDetail(detailBtn);
+            });
+        });
+
+        if (detailOverlay) {
+            detailOverlay.addEventListener('click', (e) => {
+                if (e.target === detailOverlay) closeDetail();
+            });
+            document.getElementById('detailCloseBtn').addEventListener('click', closeDetail);
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') closeDetail();
+            });
+        }
+
+        // 7. Scroll Reveal Observer
         const revealEls = document.querySelectorAll('.slam-reveal');
         const observer = new IntersectionObserver((entries, obs) => {
             entries.forEach(entry => {

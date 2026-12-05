@@ -510,7 +510,7 @@
             <div class="col-6 col-lg-3 rep-stat-col">
                 <div class="report-card js-rep-tilt h-100">
                     <div class="rep-card-sheen"></div>
-                    <div class="stat-label">QRIS</div>
+                    <div class="stat-label">NON TUNAI</div>
                     <div class="stat-value">Rp{{ number_format($pendapatanQris, 0, ',', '.') }}</div>
                 </div>
             </div>
