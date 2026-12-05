@@ -24,9 +24,6 @@ Route::get('/sponsorship', function () {
     return view('sponsorship');
 });
 
-Route::post('/pelanggan/pesanan/batal', [PelangganOrderController::class, 'cancel'])
-    ->name('pelanggan.order.cancel');
-
 Route::middleware(['auth', 'role:owner'])->prefix('owner')->group(function () {
     // CRUD Users
     Route::get('/users', [UserController::class, 'index'])->name('owner.users.index');
