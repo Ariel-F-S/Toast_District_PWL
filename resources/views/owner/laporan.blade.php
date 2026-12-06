@@ -42,7 +42,7 @@
     }
 
     /* =========================================
-       1. HEADER DARK LUXURY
+1. HEADER DARK LUXURY
        ========================================= */
     .rep-hero-dark {
         position: relative;
@@ -174,7 +174,7 @@
     }
 
     /* =========================================
-       2. KONTEN LAPORAN & TABEL
+2. KONTEN LAPORAN & TABEL
        ========================================= */
     .report-page {
         background: var(--td-cream);
@@ -262,6 +262,12 @@
         color: #7D6C5E;
     }
 
+    .stat-note {
+        font-size: 11.5px;
+        color: #7D6C5E;
+        margin-top: 4px;
+    }
+
     .rep-section-title {
         font-weight: 800;
         color: var(--td-espresso);
@@ -285,6 +291,10 @@
 
     .rep-table tbody tr:hover {
         background-color: #FCF6EC !important;
+    }
+
+    .rep-table tbody tr.is-excluded-row {
+        background-color: #FAF6F1;
     }
 
     .rep-table tbody td {
@@ -394,6 +404,11 @@
         white-space: nowrap;
     }
 
+    .rep-total-cell.is-uncounted {
+        color: #8C7A6B;
+        text-decoration: line-through;
+    }
+
     @media (max-width: 575.98px) {
         .report-page {
             padding: 32px 0 60px;
@@ -416,26 +431,77 @@
     }
 
     @media print {
+        @page {
+            size: A4 portrait;
+            margin: 10mm;
+        }
+
         body {
             background: #FFFFFF !important;
             color: #1A0F0A !important;
+            zoom: 0.85;
         }
+
         nav, footer, .no-print, .rep-hero-dark {
             display: none !important;
         }
+
         .report-page {
             background: #FFFFFF !important;
             min-height: auto !important;
             padding: 0 !important;
         }
+
+        .container {
+            max-width: 100% !important;
+            width: 100% !important;
+            padding-left: 0 !important;
+            padding-right: 0 !important;
+        }
+
+        .table-responsive {
+            overflow: visible !important;
+        }
+
         .report-card {
             box-shadow: none !important;
-            border: 1px solid #DDD !important;
+            border: 1px solid #D9C4AA !important;
             transform: none !important;
+            padding: 14px !important;
+            border-radius: 14px !important;
+            break-inside: avoid;
         }
+
+        .rep-table {
+            table-layout: fixed !important;
+            width: 100% !important;
+        }
+
+        .rep-table thead th,
+        .rep-table tbody td {
+            white-space: normal !important;
+            word-break: break-word !important;
+            padding: 8px 8px !important;
+            font-size: 11px !important;
+        }
+
         .rep-table thead th {
-            background-color: #F3EAE0 !important;
+            background-color: #EFE4D4 !important;
             color: #1A0F0A !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .rep-pay-label,
+        .rep-type-badge {
+            font-size: 9.5px !important;
+            padding: 2px 7px !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .rep-total-cell {
+            white-space: nowrap !important;
         }
     }
 </style>
@@ -463,6 +529,15 @@
 </section>
 
 <section class="report-page">
+    <div class="container d-none d-print-block mb-3">
+        <h3 class="fw-bold mb-1" style="color: #1A0F0A;">LAPORAN PENJUALAN — TOAST.DISTRICT</h3>
+        <div class="small text-muted">
+            Periode: <strong>{{ \Carbon\Carbon::parse($tanggalAwal)->format('d/m/Y') }}</strong>
+            s/d
+            <strong>{{ \Carbon\Carbon::parse($tanggalAkhir)->format('d/m/Y') }}</strong>
+        </div>
+    </div>
+
     <div class="container">
 
         <!-- Filter Periode -->
@@ -496,22 +571,25 @@
             <div class="col-6 col-lg-3 rep-stat-col">
                 <div class="report-card js-rep-tilt h-100">
                     <div class="rep-card-sheen"></div>
-                    <div class="stat-label">Pendapatan</div>
+                    <div class="stat-label">Pendapatan (Lunas)</div>
                     <div class="stat-value">Rp{{ number_format($totalPendapatan, 0, ',', '.') }}</div>
+                    <div class="stat-note">Hanya transaksi berstatus LUNAS</div>
                 </div>
             </div>
             <div class="col-6 col-lg-3 rep-stat-col">
                 <div class="report-card js-rep-tilt h-100">
                     <div class="rep-card-sheen"></div>
-                    <div class="stat-label">Tunai</div>
+                    <div class="stat-label">Tunai (Lunas)</div>
                     <div class="stat-value">Rp{{ number_format($pendapatanTunai, 0, ',', '.') }}</div>
+                    <div class="stat-note">Kasir / pembayaran tunai</div>
                 </div>
             </div>
             <div class="col-6 col-lg-3 rep-stat-col">
                 <div class="report-card js-rep-tilt h-100">
                     <div class="rep-card-sheen"></div>
-                    <div class="stat-label">NON TUNAI</div>
+                    <div class="stat-label">Non Tunai / VA / QRIS</div>
                     <div class="stat-value">Rp{{ number_format($pendapatanQris, 0, ',', '.') }}</div>
+                    <div class="stat-note">Pembayaran digital terkonfirmasi</div>
                 </div>
             </div>
             <div class="col-6 col-lg-3 rep-stat-col">
@@ -519,13 +597,17 @@
                     <div class="rep-card-sheen"></div>
                     <div class="stat-label">Pesanan / Item</div>
                     <div class="stat-value">{{ $totalPesanan }} <span class="stat-sub">/ {{ $totalItemTerjual }} item</span></div>
+                    <div class="stat-note">Akumulasi pesanan pada periode</div>
                 </div>
             </div>
         </div>
 
         <!-- Rincian Transaksi -->
         <div class="report-card">
-            <h5 class="mb-3 rep-section-title">Rincian Transaksi</h5>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h5 class="mb-0 rep-section-title">Rincian Transaksi</h5>
+                <span class="small text-muted">Transaksi <strong>BELUM LUNAS</strong> atau <strong>DIBATALKAN</strong> tidak dihitung sebagai pendapatan bersih.</span>
+            </div>
 
             <div class="table-responsive">
                 <table class="table align-middle mb-0 rep-table">
@@ -534,7 +616,7 @@
                             <th>Kode</th>
                             <th>Waktu</th>
                             <th>Pemesan</th>
-                            <th>Tipe / Bayar</th>
+                            <th>Tipe / Bayar / Status</th>
                             <th>Item</th>
                             <th class="text-end">Total</th>
                         </tr>
@@ -567,29 +649,35 @@
                                     default => 'badge-bayar-qris',
                                 };
                                 $statusBayarKey = strtolower($order->status_pembayaran ?? 'belum_lunas');
-                                $statusBayarClass = match ($statusBayarKey) {
+                                $statusPesananKey = strtolower($order->status_pesanan ?? 'menunggu');
+                                $isDibatalkan = $statusPesananKey === 'dibatalkan' || $statusBayarKey === 'dibatalkan';
+                                $displayStatusKey = $isDibatalkan ? 'dibatalkan' : $statusBayarKey;
+                                $statusBayarClass = match ($displayStatusKey) {
                                     'lunas' => 'badge-status-lunas',
                                     'dp' => 'badge-status-dp',
                                     default => 'badge-status-pending',
                                 };
+                                $isUncounted = $isDibatalkan || $statusBayarKey !== 'lunas';
                             @endphp
-                            <tr>
-                                <td class="rep-code-cell">{{ $order->kode_pesanan }}</td>
-                                <td class="rep-time-cell">{{ \Carbon\Carbon::parse($order->created_at)->format('d/m/Y H:i') }}</td>
-                                <td>{{ $order->nama_pemesan }}</td>
+                            <tr class="{{ $isUncounted ? 'is-excluded-row' : '' }}">
+                                <td class="rep-code-cell text-break">{{ $order->kode_pesanan }}</td>
+                                <td class="rep-time-cell">{{ \Carbon\Carbon::parse($order->created_at)->timezone('Asia/Jakarta')->format('d/m/Y H:i') }}</td>
+                                <td class="text-break">{{ $order->nama_pemesan }}</td>
                                 <td>
-                                    <span class="rep-type-badge {{ $jenisClass }}">
-                                        {{ strtoupper($jenisKey) }}
-                                    </span>
-                                    <span class="ms-1 rep-pay-label {{ $bayarClass }}">{{ $bayarLabel }}</span>
-                                    <span class="ms-1 rep-pay-label {{ $statusBayarClass }}">{{ strtoupper(str_replace('_', ' ', $statusBayarKey)) }}</span>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <span class="rep-type-badge {{ $jenisClass }}">
+                                            {{ strtoupper($jenisKey) }}
+                                        </span>
+                                        <span class="rep-pay-label {{ $bayarClass }}">{{ $bayarLabel }}</span>
+                                        <span class="rep-pay-label {{ $statusBayarClass }}">{{ strtoupper(str_replace('_', ' ', $displayStatusKey)) }}</span>
+                                    </div>
                                 </td>
-                                <td>
+                                <td class="text-break">
                                     @foreach($items as $d)
                                         <div>{{ $d->jumlah }}x {{ $d->nama_menu }}</div>
                                     @endforeach
                                 </td>
-                                <td class="text-end rep-total-cell">
+                                <td class="text-end rep-total-cell {{ $isUncounted ? 'is-uncounted' : '' }}">
                                     Rp{{ number_format($order->total_harga, 0, ',', '.') }}
                                 </td>
                             </tr>

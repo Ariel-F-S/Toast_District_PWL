@@ -49,7 +49,7 @@
     }
 
     /* =========================================
-       1. HERO HEADER OUR MENU
+1. HERO HEADER OUR MENU
        ========================================= */
     .menu-hero-dark {
         position: relative;
@@ -122,7 +122,7 @@
     }
 
     /* =========================================
-       2. KATALOG & KARTU 3D TILT
+2. KATALOG & KARTU 3D TILT
        ========================================= */
     .menu-catalog-wrap {
         background: var(--td-cream);
@@ -312,6 +312,7 @@
         gap: 9px;
         animation: menuCtaPulse 2.3s infinite;
         transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        cursor: pointer;
     }
 
     .btn-explosive-cta::after {
@@ -328,6 +329,27 @@
 
     .btn-explosive-cta:hover {
         transform: scale(1.05) translateY(-2px);
+    }
+
+    .cart-status-pill {
+        background: var(--td-espresso);
+        color: var(--td-amber);
+        border: 1.5px solid rgba(242, 176, 107, 0.5);
+        border-radius: 50px;
+        padding: 8px 16px;
+        font-size: 12.5px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        text-decoration: none;
+        transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .cart-status-pill:hover {
+        color: var(--td-cream);
+        border-color: var(--td-amber);
+        transform: translateY(-2px);
     }
 
     .slam-reveal {
@@ -370,6 +392,27 @@
         filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.5));
     }
 
+    .cart-toast-alert {
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        z-index: 2100;
+        background: #24140C;
+        color: var(--td-cream);
+        border: 1.5px solid var(--td-amber);
+        border-radius: 18px;
+        padding: 14px 18px;
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+        display: none;
+        align-items: center;
+        gap: 12px;
+        max-width: 360px;
+    }
+
+    .cart-toast-alert.show {
+        display: flex;
+    }
+
     @media (max-width: 576px) {
         .menu-hero-dark {
             padding: 48px 0 40px;
@@ -395,12 +438,13 @@
             : asset($menuItem->gambar);
     };
 
-    $bestSellerTotal = $menus->filter(function ($m) use ($checkMenuBestSeller) {
-        return $checkMenuBestSeller($m->nama_menu ?? '');
-    })->count();
-
     $orderTargetUrl = auth()->check() ? route('pelanggan.order') : url('/login');
 @endphp
+
+<div id="menuPageConfig"
+     data-auth="{{ auth()->check() ? '1' : '0' }}"
+     data-order-url="{{ $orderTargetUrl }}"
+     data-login-url="{{ url('/login') }}">
 
 <!-- HEADER HERO -->
 <section class="menu-hero-dark" id="menuHeroDark">
@@ -434,7 +478,7 @@
                     Find Your Favorite Toast
                 </h2>
                 <p class="text-muted mb-0" style="font-size: 14px;">
-                    Klik tombol <strong>Detail</strong> atau kartu menu untuk melihat informasi rasa lengkap.
+                    Klik kartu atau <strong>Detail</strong>, lalu klik <strong>Pesan Sekarang</strong> untuk langsung masuk ke keranjang.
                 </p>
             </div>
 
@@ -450,23 +494,30 @@
             </div>
         </div>
 
-        <!-- CATEGORY FILTER -->
-        <div class="d-flex flex-wrap gap-2 mb-5 slam-reveal">
-            <button type="button" class="menu-filter-pill active" data-filter="all">
-                Semua
-            </button>
-            <button type="button" class="menu-filter-pill" data-filter="bestseller">
-                <i class="bi bi-award-fill"></i> Best Seller
-            </button>
-            <button type="button" class="menu-filter-pill" data-filter="manis">
-                Sweet Toast
-            </button>
-            <button type="button" class="menu-filter-pill" data-filter="asin">
-                Salted Toast
-            </button>
+        <!-- CATEGORY FILTER + RINGKASAN KERANJANG -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-5 slam-reveal">
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="menu-filter-pill active" data-filter="all">
+                    Semua
+                </button>
+                <button type="button" class="menu-filter-pill" data-filter="bestseller">
+                    <i class="bi bi-award-fill"></i> Best Seller
+                </button>
+                <button type="button" class="menu-filter-pill" data-filter="manis">
+                    Sweet Toast
+                </button>
+                <button type="button" class="menu-filter-pill" data-filter="asin">
+                    Salted Toast
+                </button>
+            </div>
+
+            <a href="{{ $orderTargetUrl }}" class="cart-status-pill" id="menuCartSummary">
+                <i class="bi bi-bag-heart-fill"></i>
+                <span>Keranjang: <strong id="cartCountBadge">0</strong> item</span>
+            </a>
         </div>
 
-        <!-- GRID KHUSUS SAAT FILTER BEST SELLER AKTIF (MENYATUKAN SEMUA BEST SELLER DALAM SATU BARIS) -->
+        <!-- GRID KHUSUS SAAT FILTER BEST SELLER AKTIF -->
         <div id="bestSellerCombinedSection" class="mb-5" style="display: none;">
             <div class="d-flex align-items-center gap-3 mb-4">
                 <h3 class="h4 fw-bold mb-0" style="letter-spacing: 1.5px; color: var(--td-espresso);">
@@ -505,6 +556,7 @@
                              data-category-class="badge-sweet-pill"
                              data-description="{{ $menu->deskripsi ?? 'Roti panggang hangat dengan topping manis pilihan yang dibuat fresh setiap pesanan.' }}"
                              data-price="Rp{{ number_format($menu->harga, 0, ',', '.') }}"
+                             data-price-raw="{{ (int) ($menu->harga ?? 0) }}"
                              data-bestseller="{{ $isBestSeller ? '1' : '0' }}"
                              data-image="{{ $menuImg }}">
 
@@ -576,6 +628,7 @@
                              data-category-class="badge-salty-pill"
                              data-description="{{ $menu->deskripsi ?? 'Roti panggang gurih hangat dengan isian melimpah yang dibuat fresh setiap pesanan.' }}"
                              data-price="Rp{{ number_format($menu->harga, 0, ',', '.') }}"
+                             data-price-raw="{{ (int) ($menu->harga ?? 0) }}"
                              data-bestseller="{{ $isBestSeller ? '1' : '0' }}"
                              data-image="{{ $menuImg }}">
 
@@ -667,27 +720,116 @@
                 </div>
 
                 <div class="mt-4 d-grid">
-                    <a href="{{ $orderTargetUrl }}" id="modalOrderBtn" class="btn-explosive-cta py-3">
+                    <button type="button" id="modalOrderBtn" class="btn-explosive-cta py-3">
                         <i class="bi bi-bag-heart-fill"></i> Pesan Sekarang
-                    </a>
+                    </button>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
+<!-- NOTIFIKASI MASUK KERANJANG -->
+<div class="cart-toast-alert" id="cartToastAlert" role="status" aria-live="polite">
+    <i class="bi bi-check-circle-fill fs-5" style="color: var(--td-amber);"></i>
+    <div>
+        <div class="fw-bold small" id="cartToastTitle">Ditambahkan ke keranjang</div>
+        <small style="color: var(--td-soft-cream);" id="cartToastSub">Mengarahkan ke halaman pesanan...</small>
+    </div>
+</div>
+
+</div>
+
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        const CART_STORAGE_KEY = 'toast_district_cart';
+        const pageConfig = document.getElementById('menuPageConfig');
+        const isAuthenticated = pageConfig ? pageConfig.dataset.auth === '1' : false;
+        const orderPageUrl = pageConfig ? pageConfig.dataset.orderUrl : '/login';
+        const loginPageUrl = pageConfig ? pageConfig.dataset.loginUrl : '/login';
+
+        let selectedMenuData = null;
+
+        function readCart() {
+            try {
+                const raw = localStorage.getItem(CART_STORAGE_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function writeCart(items) {
+            try {
+                localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
+            } catch (e) {}
+            updateCartBadge(items);
+        }
+
+        function updateCartBadge(items) {
+            const list = Array.isArray(items) ? items : readCart();
+            const totalQty = list.reduce(function (sum, item) {
+                return sum + (parseInt(item.qty, 10) || 1);
+            }, 0);
+            const badgeEl = document.getElementById('cartCountBadge');
+            if (badgeEl) {
+                badgeEl.textContent = String(totalQty);
+            }
+        }
+
+        function addMenuToCart(menuObj) {
+            if (!menuObj || !menuObj.name) return;
+            const cart = readCart();
+            const existingIndex = cart.findIndex(function (item) {
+                return (menuObj.id && String(item.id) === String(menuObj.id)) ||
+                    (!menuObj.id && item.name === menuObj.name);
+            });
+
+            if (existingIndex >= 0) {
+                cart[existingIndex].qty = (parseInt(cart[existingIndex].qty, 10) || 1) + 1;
+            } else {
+                cart.push({
+                    id: menuObj.id || null,
+                    name: menuObj.name,
+                    price: parseInt(menuObj.price, 10) || 0,
+                    image: menuObj.image || '',
+                    qty: 1
+                });
+            }
+
+            writeCart(cart);
+        }
+
+        function showCartToast(menuName) {
+            const toastEl = document.getElementById('cartToastAlert');
+            const titleEl = document.getElementById('cartToastTitle');
+            const subEl = document.getElementById('cartToastSub');
+            if (!toastEl) return;
+
+            if (titleEl) titleEl.textContent = menuName + ' masuk keranjang';
+            if (subEl) {
+                subEl.textContent = isAuthenticated
+                    ? 'Membuka halaman pesanan...'
+                    : 'Silakan login untuk melanjutkan pesanan...';
+            }
+            toastEl.classList.add('show');
+        }
+
+        updateCartBadge();
+
+        // 1. Hero Spotlight
         const heroEl = document.getElementById('menuHeroDark');
         const spotlightEl = document.getElementById('menuHeroSpotlight');
         if (heroEl && spotlightEl) {
             heroEl.addEventListener('mousemove', function (e) {
                 const rect = heroEl.getBoundingClientRect();
-                spotlightEl.style.left = `${e.clientX - rect.left}px`;
-                spotlightEl.style.top = `${e.clientY - rect.top}px`;
+                spotlightEl.style.left = (e.clientX - rect.left) + 'px';
+                spotlightEl.style.top = (e.clientY - rect.top) + 'px';
             });
         }
 
+        // 2. 3D Tilt Cards
         function bindTiltEffect(container) {
             container.querySelectorAll('.js-tilt-card').forEach(function (card) {
                 if (card.dataset.tiltBound === '1') return;
@@ -700,9 +842,9 @@
                     const rotY = ((x / rect.width) - 0.5) * 14;
                     const rotX = -((y / rect.height) - 0.5) * 14;
 
-                    card.style.setProperty('--gx', `${x}px`);
-                    card.style.setProperty('--gy', `${y}px`);
-                    card.style.transform = `perspective(900px) rotateX(${rotX}deg) rotateY(${rotY}deg) translateY(-6px)`;
+                    card.style.setProperty('--gx', x + 'px');
+                    card.style.setProperty('--gy', y + 'px');
+                    card.style.transform = 'perspective(900px) rotateX(' + rotX + 'deg) rotateY(' + rotY + 'deg) translateY(-6px)';
                 });
 
                 card.addEventListener('mouseleave', function () {
@@ -713,6 +855,7 @@
 
         bindTiltEffect(document);
 
+        // 3. Search & Filter
         const searchInput = document.getElementById('menuSearch');
         const filterButtons = document.querySelectorAll('.menu-filter-pill');
         const menuItems = Array.from(document.querySelectorAll('.menu-item'));
@@ -724,16 +867,17 @@
         let activeFilter = 'all';
 
         function renderBestSellerCombined(keyword) {
-            if (!bestSellerSection || !bestSellerRow) return;
+            if (!bestSellerSection || !bestSellerRow) return 0;
 
             bestSellerRow.innerHTML = '';
             let matchedCount = 0;
 
-            menuItems.forEach(item => {
+            menuItems.forEach(function (item) {
                 const isBestSeller = item.dataset.bestseller === '1';
                 if (!isBestSeller) return;
 
-                const name = item.querySelector('.menu-name').textContent.toLowerCase();
+                const nameEl = item.querySelector('.menu-name');
+                const name = nameEl ? nameEl.textContent.toLowerCase() : '';
                 if (keyword && !name.includes(keyword)) return;
 
                 const cloneCol = document.createElement('div');
@@ -753,15 +897,16 @@
             let visibleCount = 0;
 
             if (activeFilter === 'bestseller') {
-                categorySections.forEach(section => {
+                categorySections.forEach(function (section) {
                     section.style.display = 'none';
                 });
                 visibleCount = renderBestSellerCombined(keyword);
             } else {
                 if (bestSellerSection) bestSellerSection.style.display = 'none';
 
-                menuItems.forEach(item => {
-                    const name = item.querySelector('.menu-name').textContent.toLowerCase();
+                menuItems.forEach(function (item) {
+                    const nameEl = item.querySelector('.menu-name');
+                    const name = nameEl ? nameEl.textContent.toLowerCase() : '';
                     const category = item.dataset.category;
 
                     const matchesSearch = !keyword || name.includes(keyword);
@@ -775,10 +920,10 @@
                     }
                 });
 
-                categorySections.forEach(section => {
-                    const hasVisibleItem = Array.from(section.querySelectorAll('.menu-item')).some(
-                        el => el.style.display !== 'none'
-                    );
+                categorySections.forEach(function (section) {
+                    const hasVisibleItem = Array.from(section.querySelectorAll('.menu-item')).some(function (el) {
+                        return el.style.display !== 'none';
+                    });
                     section.style.display = hasVisibleItem ? '' : 'none';
                 });
             }
@@ -792,25 +937,39 @@
             searchInput.addEventListener('input', filterMenu);
         }
 
-        filterButtons.forEach(button => {
+        filterButtons.forEach(function (button) {
             button.addEventListener('click', function () {
-                filterButtons.forEach(btn => btn.classList.remove('active'));
+                filterButtons.forEach(function (btn) {
+                    btn.classList.remove('active');
+                });
                 this.classList.add('active');
                 activeFilter = this.dataset.filter;
                 filterMenu();
             });
         });
 
+        // 4. Modal Detail & Tambah ke Keranjang Saat Klik "Pesan Sekarang"
         const menuDetailModal = document.getElementById('menuDetailModal');
+        const modalOrderBtn = document.getElementById('modalOrderBtn');
+
         function populateModalFromCard(card) {
             if (!card) return;
+            const id = card.getAttribute('data-id') || '';
             const name = card.getAttribute('data-name') || '';
             const category = card.getAttribute('data-category') || '';
             const categoryClass = card.getAttribute('data-category-class') || 'badge-sweet-pill';
             const description = card.getAttribute('data-description') || '';
             const price = card.getAttribute('data-price') || '';
+            const priceRaw = parseInt(card.getAttribute('data-price-raw') || '0', 10) || 0;
             const isBestSeller = card.getAttribute('data-bestseller') === '1';
             const image = card.getAttribute('data-image') || '';
+
+            selectedMenuData = {
+                id: id,
+                name: name,
+                price: priceRaw,
+                image: image
+            };
 
             document.getElementById('modalMenuName').textContent = name;
             document.getElementById('modalMenuDescription').textContent = description;
@@ -842,6 +1001,27 @@
                 const trigger = event.relatedTarget;
                 const card = trigger ? trigger.closest('.tilt-menu-card') : null;
                 populateModalFromCard(card);
+            });
+        }
+
+        if (modalOrderBtn) {
+            modalOrderBtn.addEventListener('click', function () {
+                if (!selectedMenuData || !selectedMenuData.name) {
+                    window.location.href = orderPageUrl;
+                    return;
+                }
+
+                addMenuToCart(selectedMenuData);
+                showCartToast(selectedMenuData.name);
+
+                const separator = orderPageUrl.indexOf('?') >= 0 ? '&' : '?';
+                const targetUrl = isAuthenticated
+                    ? orderPageUrl + separator + 'selected_menu=' + encodeURIComponent(selectedMenuData.id || selectedMenuData.name)
+                    : loginPageUrl;
+
+                setTimeout(function () {
+                    window.location.href = targetUrl;
+                }, 450);
             });
         }
     });

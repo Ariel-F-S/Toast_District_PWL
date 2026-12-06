@@ -86,3 +86,6 @@ Route::middleware(['auth', 'role:kasir'])->group(function () {
     Route::get('/pesanan', [PesananController::class, 'index'])->name('pesanan.index');
     Route::patch('/pesanan/{order}/status', [PesananController::class, 'updateStatus'])->name('pesanan.updateStatus');
 });
+
+Route::post('/pelanggan/pesanan/{pesanan}/batal', [PesananController::class, 'batal'])
+    ->name('pelanggan.pesanan.batal');

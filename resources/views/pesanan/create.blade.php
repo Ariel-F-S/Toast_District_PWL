@@ -70,7 +70,7 @@
     }
 
     /* =========================================
-       1. HEADER DARK LUXURY
+1. HEADER DARK LUXURY
        ========================================= */
     .order-hero-dark {
         position: relative;
@@ -129,7 +129,7 @@
     }
 
     /* =========================================
-       2. KATALOG & RINGKASAN PESANAN
+2. KATALOG & RINGKASAN PESANAN
        ========================================= */
     .order-page {
         background: var(--td-cream);
@@ -169,16 +169,6 @@
     .order-select:focus {
         border-color: var(--td-caramel);
         box-shadow: 0 0 0 0.2rem rgba(200, 125, 75, 0.2);
-    }
-
-    .order-method-box {
-        background: #FCF6EC;
-        border: 1.5px solid #E3D3C0;
-        border-radius: 12px;
-        padding: 9px 14px;
-        font-size: 13.5px;
-        font-weight: 700;
-        color: var(--td-espresso);
     }
 
     .menu-card-client {
@@ -405,58 +395,6 @@
         color: var(--td-caramel);
     }
 
-    .qris-generator-box {
-        background: #FCF6EC;
-        border: 1.5px dashed var(--td-caramel);
-        border-radius: 16px;
-        padding: 14px;
-        margin-bottom: 16px;
-        text-align: center;
-    }
-
-    .qris-kicker {
-        font-size: 11px;
-        font-weight: 800;
-        letter-spacing: 1.2px;
-        text-transform: uppercase;
-        color: #7D6C5E;
-    }
-
-    .qris-amount-badge {
-        display: inline-block;
-        background: var(--td-espresso);
-        color: var(--td-amber);
-        font-weight: 800;
-        font-size: 16px;
-        padding: 6px 16px;
-        border-radius: 999px;
-        margin: 6px 0 10px;
-    }
-
-    .qris-visual-frame {
-        min-height: 176px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin: 6px auto 8px;
-    }
-
-    .qris-visual-frame img {
-        width: 168px;
-        height: 168px;
-        object-fit: contain;
-        border-radius: 12px;
-        background: #FFFFFF;
-        padding: 6px;
-        border: 1.5px solid #E3D3C0;
-    }
-
-    .qris-payload-text {
-        font-size: 11px;
-        color: #7D6C5E;
-        word-break: break-all;
-    }
-
     .btn-sim-paid {
         position: relative;
         overflow: hidden;
@@ -464,10 +402,10 @@
         color: var(--td-espresso);
         border: none;
         border-radius: 50px;
-        padding: 9px 16px;
-        font-size: 12.5px;
+        padding: 10px 18px;
+        font-size: 13px;
         font-weight: 800;
-        margin-top: 10px;
+        width: 100%;
         cursor: pointer;
         animation: orderCtaPulse 2.4s infinite;
         transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -486,7 +424,7 @@
     }
 
     .btn-sim-paid:hover:not(:disabled) {
-        transform: translateY(-2px) scale(1.03);
+        transform: translateY(-2px) scale(1.02);
     }
 
     .btn-sim-paid:disabled {
@@ -559,7 +497,11 @@
     </div>
 </section>
 
-<section class="order-page" data-order-url="{{ route('pelanggan.order') }}">
+<section class="order-page"
+         id="orderPageSection"
+         data-order-url="{{ route('pelanggan.order') }}"
+         data-status-url="{{ route('pelanggan.order.midtrans_status') }}"
+         data-token-url="{{ route('pelanggan.order.midtrans_token') }}">
     <div class="container">
 
         @if(session('success'))
@@ -646,9 +588,12 @@
                         </button>
                     </div>
 
-                    <form action="{{ route('pelanggan.order.store') }}" method="POST" id="clientOrderForm">
+                    <form action="{{ route('pelanggan.order.store') }}"
+                          method="POST"
+                          id="clientOrderForm"
+                          data-csrf="{{ csrf_token() }}">
                         @csrf
-                        <input type="hidden" name="metode_pembayaran" value="qris">
+                        <input type="hidden" id="metode_pembayaran" name="metode_pembayaran" value="bank_transfer">
                         <input type="hidden" id="nominal_dibayar" name="nominal_dibayar" value="0">
                         <input type="hidden" id="midtrans_order_id" name="midtrans_order_id" value="">
 
@@ -693,9 +638,9 @@
 
                         <div class="mb-3">
                             <label for="midtrans_channel" class="form-label fw-semibold small d-block order-field-label">
-                                Metode Pembayaran
+                                Metode Pembayaran (Midtrans VA)
                             </label>
-                            <select id="midtrans_channel" class="form-select order-select">
+                            <select id="midtrans_channel" name="payment_channel" class="form-select order-select">
                                 <option value="bca_va" selected>Transfer Bank BCA (Virtual Account)</option>
                                 <option value="bri_va">Transfer Bank BRI (Virtual Account)</option>
                                 <option value="bni_va">Transfer Bank BNI (Virtual Account)</option>
@@ -722,7 +667,7 @@
                         </div>
 
                         <div class="mb-3">
-                            <button type="button" id="btnPayMidtransQris" class="btn-sim-paid" disabled>
+                            <button type="button" id="btnPayMidtransVa" class="btn-sim-paid" disabled>
                                 <i class="bi bi-credit-card-2-front me-1"></i> Bayar Sekarang
                             </button>
                         </div>
@@ -750,7 +695,7 @@
         <div class="check-circle-anim">
             <i class="bi bi-check-lg"></i>
         </div>
-        <h5 class="fw-bold mb-1 text-white">Pembayaran QRIS Berhasil!</h5>
+        <h5 class="fw-bold mb-1 text-white">Pembayaran Berhasil!</h5>
         <p class="small mb-0" style="color: var(--td-soft-cream);">
             Pesanan kamu sedang otomatis dibuat dan disimpan ke sistem...
         </p>
@@ -763,394 +708,516 @@
         : 'https://app.sandbox.midtrans.com/snap/snap.js';
 @endphp
 <script src="{{ $midtransSnapUrl }}" data-client-key="{{ config('midtrans.client_key') }}"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
 <script>
-    const clientCart = {};
-    let inlineAlertTimer = null;
-    let midtransPollingTimer = null;
-    let orderSubmitting = false;
-    let activeSnapSession = null;
-    const orderPageUrl = document.querySelector('.order-page').dataset.orderUrl;
-    const formatRupiah = (val) => 'Rp' + Math.max(0, Math.round(val)).toLocaleString('id-ID');
+    document.addEventListener('DOMContentLoaded', function () {
+        const CART_STORAGE_KEY = 'toast_district_cart';
+        const clientCart = {};
+        let inlineAlertTimer = null;
+        let midtransPollingTimer = null;
+        let orderSubmitting = false;
+        let activeSnapSession = null;
 
-    function stopMidtransPolling() {
-        if (midtransPollingTimer) {
-            clearInterval(midtransPollingTimer);
-            midtransPollingTimer = null;
+        const orderSectionEl = document.getElementById('orderPageSection');
+        const orderFormEl = document.getElementById('clientOrderForm');
+        const orderPageUrl = orderSectionEl ? orderSectionEl.dataset.orderUrl : '';
+        const statusEndpoint = orderSectionEl ? orderSectionEl.dataset.statusUrl : '';
+        const tokenEndpoint = orderSectionEl ? orderSectionEl.dataset.tokenUrl : '';
+        const csrfToken = orderFormEl ? orderFormEl.dataset.csrf : '';
+
+        const formatRupiah = (val) => 'Rp' + Math.max(0, Math.round(val)).toLocaleString('id-ID');
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, function (ch) {
+                const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+                return map[ch] || ch;
+            });
         }
-        activeSnapSession = null;
-        const midtransOrderInput = document.getElementById('midtrans_order_id');
-        if (midtransOrderInput) midtransOrderInput.value = '';
-    }
 
-    function startMidtransPolling(orderId) {
-        stopMidtransPolling();
-        if (!orderId) return;
-
-        let attempts = 0;
-        const maxAttempts = 300; // max 15 menit (tiap 3 detik)
-
-        midtransPollingTimer = setInterval(async () => {
-            attempts += 1;
-            if (attempts > maxAttempts) {
-                stopMidtransPolling();
-                return;
+        function stopMidtransPolling() {
+            if (midtransPollingTimer) {
+                clearInterval(midtransPollingTimer);
+                midtransPollingTimer = null;
             }
+            activeSnapSession = null;
+            const midtransOrderInput = document.getElementById('midtrans_order_id');
+            if (midtransOrderInput) midtransOrderInput.value = '';
+        }
+
+        function startMidtransPolling(orderId) {
+            stopMidtransPolling();
+            if (!orderId || !statusEndpoint) return;
+
+            let attempts = 0;
+            const maxAttempts = 300;
+
+            midtransPollingTimer = setInterval(async function () {
+                if (orderSubmitting) {
+                    stopMidtransPolling();
+                    return;
+                }
+
+                attempts += 1;
+                if (attempts > maxAttempts) {
+                    stopMidtransPolling();
+                    return;
+                }
+
+                try {
+                    const res = await fetch(statusEndpoint, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken
+                        },
+                        body: JSON.stringify({ order_id: orderId })
+                    });
+                    const statusData = await res.json();
+                    if (res.ok && statusData.paid && !orderSubmitting) {
+                        stopMidtransPolling();
+                        const orderIdInput = document.getElementById('midtrans_order_id');
+                        if (orderIdInput) orderIdInput.value = orderId;
+                        onPaymentSuccess();
+                    }
+                } catch (e) {
+                    // Abaikan gangguan jaringan sementara saat polling
+                }
+            }, 3000);
+        }
+
+        function showInlineAlert(message) {
+            const alertBox = document.getElementById('clientInlineAlert');
+            const alertText = document.getElementById('clientInlineAlertText');
+            if (!alertBox || !alertText) return;
+
+            alertText.textContent = message;
+            alertBox.classList.add('show');
+
+            if (inlineAlertTimer) clearTimeout(inlineAlertTimer);
+            inlineAlertTimer = setTimeout(function () {
+                alertBox.classList.remove('show');
+            }, 4500);
+        }
+
+        function hideInlineAlert() {
+            const alertBox = document.getElementById('clientInlineAlert');
+            if (alertBox) alertBox.classList.remove('show');
+            if (inlineAlertTimer) clearTimeout(inlineAlertTimer);
+        }
+
+        function resetClientOrder() {
+            Object.keys(clientCart).forEach(function (key) {
+                delete clientCart[key];
+            });
+
+            hideInlineAlert();
+            const hpEl = document.getElementById('no_hp_pemesan');
+            const pickupEl = document.getElementById('metode_pengambilan');
+            const noteEl = document.getElementById('catatan_khusus');
+            if (hpEl) hpEl.value = '';
+            if (pickupEl) pickupEl.value = 'pick_up';
+            if (noteEl) noteEl.value = '';
+            renderClientCart();
+        }
+
+        function getClientTotal() {
+            return Object.values(clientCart).reduce(function (acc, item) {
+                return acc + (item.price * item.qty);
+            }, 0);
+        }
+
+        function updatePayButtonState(total) {
+            const nominalHidden = document.getElementById('nominal_dibayar');
+            const payBtn = document.getElementById('btnPayMidtransVa');
+            const roundedTotal = Math.max(0, Math.round(total));
+            if (nominalHidden) nominalHidden.value = String(roundedTotal);
+            if (payBtn) payBtn.disabled = roundedTotal <= 0 || orderSubmitting;
+        }
+
+        function onPaymentSuccess() {
+            if (orderSubmitting) return;
+            const total = getClientTotal();
+            const form = document.getElementById('clientOrderForm');
+            const overlay = document.getElementById('paymentSuccessOverlay');
+
+            if (total <= 0 || !form) return;
+
+            orderSubmitting = true;
+            stopMidtransPolling();
+            updatePayButtonState(total);
 
             try {
-                const res = await fetch("{{ route('pelanggan.order.midtrans_status') }}", {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                    },
-                    body: JSON.stringify({ order_id: orderId })
-                });
-                const statusData = await res.json();
-                if (res.ok && statusData.paid) {
-                    stopMidtransPolling();
-                    document.getElementById('midtrans_order_id').value = orderId;
-                    onQrisPaymentSuccess();
-                }
-            } catch (e) {
-                // Abaikan error jaringan sementara saat polling
-            }
-        }, 3000);
-    }
+                localStorage.removeItem(CART_STORAGE_KEY);
+            } catch (e) {}
 
-    function showInlineAlert(message) {
-        const alertBox = document.getElementById('clientInlineAlert');
-        const alertText = document.getElementById('clientInlineAlertText');
-        if (!alertBox || !alertText) return;
+            if (overlay) overlay.classList.add('show');
 
-        alertText.textContent = message;
-        alertBox.classList.add('show');
-
-        if (inlineAlertTimer) clearTimeout(inlineAlertTimer);
-        inlineAlertTimer = setTimeout(() => {
-            alertBox.classList.remove('show');
-        }, 4000);
-    }
-
-    function hideInlineAlert() {
-        const alertBox = document.getElementById('clientInlineAlert');
-        if (alertBox) alertBox.classList.remove('show');
-        if (inlineAlertTimer) clearTimeout(inlineAlertTimer);
-    }
-
-    function resetClientOrder() {
-        Object.keys(clientCart).forEach((key) => {
-            delete clientCart[key];
-        });
-
-        hideInlineAlert();
-        document.getElementById('no_hp_pemesan').value = '';
-        document.getElementById('metode_pengambilan').value = 'pick_up';
-        document.getElementById('catatan_khusus').value = '';
-        renderClientCart();
-    }
-
-    function getClientTotal() {
-        return Object.values(clientCart).reduce((acc, item) => acc + (item.price * item.qty), 0);
-    }
-
-    function updateQrisGenerator(total) {
-        const nominalHidden = document.getElementById('nominal_dibayar');
-        const midtransBtn = document.getElementById('btnPayMidtransQris');
-        const roundedTotal = Math.max(0, Math.round(total));
-        if (nominalHidden) nominalHidden.value = String(roundedTotal);
-        if (midtransBtn) midtransBtn.disabled = roundedTotal <= 0;
-    }
-
-    function onQrisPaymentSuccess() {
-        if (orderSubmitting) return;
-        const total = getClientTotal();
-        const form = document.getElementById('clientOrderForm');
-        const overlay = document.getElementById('paymentSuccessOverlay');
-
-        if (total <= 0 || !form) return;
-
-        orderSubmitting = true;
-        document.getElementById('nominal_dibayar').value = String(Math.round(total));
-        overlay.classList.add('show');
-
-        setTimeout(() => {
-            form.submit();
-        }, 900);
-    }
-
-    function addClientItem(id, name, price, maxStock) {
-        if (maxStock <= 0) {
-            showInlineAlert('Maaf, "' + name + '" sedang habis.');
-            return;
+            setTimeout(function () {
+                form.submit();
+            }, 900);
         }
 
-        if (!clientCart[id]) {
-            clientCart[id] = { id, name, price, qty: 1, maxStock };
-            hideInlineAlert();
-        } else {
-            if (clientCart[id].qty >= maxStock) {
-                showInlineAlert('Maksimal pesanan untuk "' + name + '" hanya ' + maxStock + ' porsi.');
+        function addClientItem(id, name, price, maxStock) {
+            const numericId = Number(id);
+            const numericPrice = parseFloat(price) || 0;
+            const numericStock = parseInt(maxStock, 10) || 0;
+
+            if (numericStock <= 0) {
+                showInlineAlert('Maaf, "' + name + '" sedang habis.');
                 return;
             }
-            clientCart[id].qty += 1;
-            hideInlineAlert();
-        }
-        renderClientCart();
-    }
 
-    function updateClientQty(id, delta) {
-        if (!clientCart[id]) return;
-        const nextQty = clientCart[id].qty + delta;
-        if (nextQty <= 0) {
-            delete clientCart[id];
-            hideInlineAlert();
-        } else if (nextQty > clientCart[id].maxStock) {
-            showInlineAlert('Maksimal pesanan untuk "' + clientCart[id].name + '" hanya ' + clientCart[id].maxStock + ' porsi.');
-            return;
-        } else {
-            clientCart[id].qty = nextQty;
-            hideInlineAlert();
-        }
-        renderClientCart();
-    }
-
-    function setManualClientQty(id, rawValue) {
-        if (!clientCart[id]) return;
-
-        const item = clientCart[id];
-        if (rawValue === '') return;
-
-        const parsed = parseInt(rawValue, 10);
-        if (Number.isNaN(parsed) || parsed < 1) {
-            delete clientCart[id];
-            hideInlineAlert();
-            renderClientCart();
-            return;
-        }
-
-        if (parsed > item.maxStock) {
-            showInlineAlert('Maksimal pesanan untuk "' + item.name + '" hanya ' + item.maxStock + ' porsi.');
-            item.qty = item.maxStock;
-        } else {
-            item.qty = parsed;
-            hideInlineAlert();
-        }
-        renderClientCart();
-    }
-
-    function renderClientCart() {
-        stopMidtransPolling();
-        const box = document.getElementById('clientCartBox');
-        const hidden = document.getElementById('clientCartHiddenInputs');
-        const list = Object.values(clientCart);
-        const submitBtn = document.getElementById('clientSubmitBtn');
-
-        hidden.innerHTML = '';
-
-        if (list.length === 0) {
-            box.innerHTML = '<div class="text-muted text-center py-4 small">Belum ada menu dipilih. Klik <strong>Tambah ke Pesanan</strong>.</div>';
-            document.getElementById('clientTotalText').textContent = 'Rp0';
-            if (submitBtn) submitBtn.disabled = true;
-            updateQrisGenerator(0);
-            return;
-        }
-
-        let html = '';
-        let total = 0;
-
-        list.forEach((item, idx) => {
-            const sub = item.price * item.qty;
-            total += sub;
-            html += `
-                <div class="order-cart-row">
-                    <div>
-                        <div class="order-cart-name">${item.name}</div>
-                        <div class="text-muted" style="font-size:12px;">
-                            ${formatRupiah(item.price)} x ${item.qty} = <strong class="order-cart-sub">${formatRupiah(sub)}</strong>
-                        </div>
-                    </div>
-                    <div class="d-flex align-items-center gap-1">
-                        <button type="button" class="qty-mini-btn" onclick="updateClientQty(${item.id}, -1)">-</button>
-                        <input type="number"
-                            class="qty-manual-input"
-                            min="1"
-                            max="${item.maxStock}"
-                            value="${item.qty}"
-                            aria-label="Jumlah ${item.name}"
-                            onchange="setManualClientQty(${item.id}, this.value)"
-                            onkeydown="if (event.key === 'Enter') { event.preventDefault(); setManualClientQty(${item.id}, this.value); }">
-                        <button type="button" class="qty-mini-btn" onclick="updateClientQty(${item.id}, 1)">+</button>
-                    </div>
-                </div>
-            `;
-
-            hidden.innerHTML += `
-                <input type="hidden" name="items[${idx}][menu_id]" value="${item.id}">
-                <input type="hidden" name="items[${idx}][jumlah]" value="${item.qty}">
-            `;
-        });
-
-        box.innerHTML = html;
-        document.getElementById('clientTotalText').textContent = formatRupiah(total);
-        if (submitBtn) submitBtn.disabled = total <= 0;
-        updateQrisGenerator(total);
-    }
-
-    document.querySelectorAll('.btn-add-client-menu').forEach((btn) => {
-        btn.addEventListener('click', function () {
-            addClientItem(
-                Number(this.dataset.id),
-                this.dataset.name,
-                parseFloat(this.dataset.price) || 0,
-                parseInt(this.dataset.stock, 10) || 0
-            );
-        });
-    });
-
-    document.getElementById('btnRefreshClientOrder').addEventListener('click', function () {
-        resetClientOrder();
-        window.location.href = orderPageUrl;
-    });
-
-    document.getElementById('nama_pemesan').addEventListener('input', function () {
-        if (this.value.trim()) hideInlineAlert();
-        updateQrisGenerator(getClientTotal());
-    });
-
-    document.getElementById('midtrans_channel').addEventListener('change', function () {
-        activeSnapSession = null;
-    });
-
-    document.getElementById('btnPayMidtransQris').addEventListener('click', async function () {
-        const namaInput = document.getElementById('nama_pemesan');
-        const itemsList = Object.values(clientCart);
-
-        if (!namaInput.value.trim()) {
-            namaInput.focus();
-            showInlineAlert('Isi nama pemesan dulu sebelum membayar.');
-            return;
-        }
-        if (itemsList.length === 0) {
-            showInlineAlert('Pilih minimal 1 menu terlebih dahulu.');
-            return;
-        }
-
-        if (typeof window.snap === 'undefined') {
-            showInlineAlert('Midtrans Snap.js belum termuat. Pastikan MIDTRANS_CLIENT_KEY di .env sudah diisi dan koneksi internet aktif.');
-            return;
-        }
-
-        hideInlineAlert();
-        const btn = this;
-        const originalHtml = btn.innerHTML;
-        btn.disabled = true;
-        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Memuat QRIS Midtrans...';
-
-        const openSnapPopup = (snapToken, orderId) => {
-            activeSnapSession = { token: snapToken, orderId: orderId };
-            startMidtransPolling(orderId);
-
-            window.snap.pay(snapToken, {
-                onSuccess: function (result) {
-                    stopMidtransPolling();
-                    document.getElementById('midtrans_order_id').value = orderId || (result && result.order_id) || '';
-                    onQrisPaymentSuccess();
-                },
-                onPending: function () {
-                    showInlineAlert('Pesanan ' + orderId + ' tercatat BELUM LUNAS di Pesanan Saya. Selesaikan pembayaran di Simulator Midtrans, status akan otomatis berubah menjadi LUNAS.');
-                    btn.disabled = false;
-                    btn.innerHTML = originalHtml;
-                },
-                onError: function () {
-                    stopMidtransPolling();
-                    showInlineAlert('Pembayaran QRIS gagal diproses. Silakan coba lagi.');
-                    btn.disabled = false;
-                    btn.innerHTML = originalHtml;
-                },
-                onClose: function () {
-                    showInlineAlert('Pesanan ' + orderId + ' sudah tercatat di Pesanan Saya (status: BELUM LUNAS). Klik Bayar QRIS lagi untuk membuka ulang QRIS atau cek menu Pesanan Saya.');
-                    btn.disabled = false;
-                    btn.innerHTML = originalHtml;
+            if (!clientCart[numericId]) {
+                clientCart[numericId] = {
+                    id: numericId,
+                    name: name,
+                    price: numericPrice,
+                    qty: 1,
+                    maxStock: numericStock
+                };
+                hideInlineAlert();
+            } else {
+                if (clientCart[numericId].qty >= numericStock) {
+                    showInlineAlert('Maksimal pesanan untuk "' + name + '" hanya ' + numericStock + ' porsi.');
+                    return;
                 }
-            });
+                clientCart[numericId].qty += 1;
+                hideInlineAlert();
+            }
+            renderClientCart();
+        }
+
+        window.updateClientQty = function (id, delta) {
+            const numericId = Number(id);
+            if (!clientCart[numericId]) return;
+            const nextQty = clientCart[numericId].qty + delta;
+            if (nextQty <= 0) {
+                delete clientCart[numericId];
+                hideInlineAlert();
+            } else if (nextQty > clientCart[numericId].maxStock) {
+                showInlineAlert('Maksimal pesanan untuk "' + clientCart[numericId].name + '" hanya ' + clientCart[numericId].maxStock + ' porsi.');
+                return;
+            } else {
+                clientCart[numericId].qty = nextQty;
+                hideInlineAlert();
+            }
+            renderClientCart();
         };
 
-        if (activeSnapSession && activeSnapSession.token && activeSnapSession.orderId) {
-            openSnapPopup(activeSnapSession.token, activeSnapSession.orderId);
-            return;
-        }
+        window.setManualClientQty = function (id, rawValue) {
+            const numericId = Number(id);
+            if (!clientCart[numericId]) return;
 
-        try {
-            const response = await fetch("{{ route('pelanggan.order.midtrans_token') }}", {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                },
-                body: JSON.stringify({
-                    nama_pemesan: namaInput.value.trim(),
-                    no_hp_pemesan: document.getElementById('no_hp_pemesan').value.trim(),
-                    metode_pengambilan: document.getElementById('metode_pengambilan').value,
-                    payment_channel: document.getElementById('midtrans_channel').value,
-                    catatan_khusus: document.getElementById('catatan_khusus').value.trim(),
-                    items: itemsList.map((item) => ({
-                        menu_id: item.id,
-                        jumlah: item.qty
-                    }))
-                })
-            });
+            const item = clientCart[numericId];
+            if (rawValue === '') return;
 
-            const data = await response.json();
-
-            if (!response.ok || !data.snap_token) {
-                showInlineAlert(data.message || 'Gagal memulai pembayaran QRIS Midtrans.');
-                btn.disabled = false;
-                btn.innerHTML = originalHtml;
+            const parsed = parseInt(rawValue, 10);
+            if (Number.isNaN(parsed) || parsed < 1) {
+                delete clientCart[numericId];
+                hideInlineAlert();
+                renderClientCart();
                 return;
             }
 
-            openSnapPopup(data.snap_token, data.order_id);
-        } catch (err) {
+            if (parsed > item.maxStock) {
+                showInlineAlert('Maksimal pesanan untuk "' + item.name + '" hanya ' + item.maxStock + ' porsi.');
+                item.qty = item.maxStock;
+            } else {
+                item.qty = parsed;
+                hideInlineAlert();
+            }
+            renderClientCart();
+        };
+
+        function renderClientCart() {
             stopMidtransPolling();
-            showInlineAlert('Terjadi kesalahan jaringan saat menghubungi server Midtrans.');
-            btn.disabled = false;
-            btn.innerHTML = originalHtml;
+            const box = document.getElementById('clientCartBox');
+            const hidden = document.getElementById('clientCartHiddenInputs');
+            const totalEl = document.getElementById('clientTotalText');
+            const list = Object.values(clientCart);
+
+            if (hidden) hidden.innerHTML = '';
+
+            if (list.length === 0) {
+                if (box) {
+                    box.innerHTML = '<div class="text-muted text-center py-4 small">Belum ada menu dipilih. Klik <strong>Tambah ke Pesanan</strong>.</div>';
+                }
+                if (totalEl) totalEl.textContent = 'Rp0';
+                updatePayButtonState(0);
+                return;
+            }
+
+            let html = '';
+            let total = 0;
+
+            list.forEach(function (item, idx) {
+                const sub = item.price * item.qty;
+                total += sub;
+                const safeName = escapeHtml(item.name);
+
+                html += `
+                    <div class="order-cart-row">
+                        <div>
+                            <div class="order-cart-name">${safeName}</div>
+                            <div class="text-muted" style="font-size:12px;">
+                                ${formatRupiah(item.price)} x ${item.qty} = <strong class="order-cart-sub">${formatRupiah(sub)}</strong>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-1">
+                            <button type="button" class="qty-mini-btn" onclick="updateClientQty(${item.id}, -1)">-</button>
+                            <input type="number"
+                                class="qty-manual-input"
+                                min="1"
+                                max="${item.maxStock}"
+                                value="${item.qty}"
+                                aria-label="Jumlah ${safeName}"
+                                onchange="setManualClientQty(${item.id}, this.value)"
+                                onkeydown="if (event.key === 'Enter') { event.preventDefault(); setManualClientQty(${item.id}, this.value); }">
+                            <button type="button" class="qty-mini-btn" onclick="updateClientQty(${item.id}, 1)">+</button>
+                        </div>
+                    </div>
+                `;
+
+                if (hidden) {
+                    hidden.innerHTML += `
+                        <input type="hidden" name="items[${idx}][menu_id]" value="${item.id}">
+                        <input type="hidden" name="items[${idx}][jumlah]" value="${item.qty}">
+                    `;
+                }
+            });
+
+            if (box) box.innerHTML = html;
+            if (totalEl) totalEl.textContent = formatRupiah(total);
+            updatePayButtonState(total);
         }
+
+        function hydrateCartFromMenuSelection() {
+            const params = new URLSearchParams(window.location.search);
+            const selectedParam = (params.get('selected_menu') || '').trim();
+            let hydrated = false;
+
+            if (selectedParam) {
+                const addBtns = Array.from(document.querySelectorAll('.btn-add-client-menu'));
+                const matchedBtn = addBtns.find(function (btn) {
+                    return String(btn.dataset.id) === selectedParam ||
+                        String(btn.dataset.name || '').toLowerCase() === selectedParam.toLowerCase();
+                });
+
+                if (matchedBtn) {
+                    addClientItem(
+                        matchedBtn.dataset.id,
+                        matchedBtn.dataset.name,
+                        matchedBtn.dataset.price,
+                        matchedBtn.dataset.stock
+                    );
+                    hydrated = true;
+                }
+            }
+
+            if (!hydrated) {
+                try {
+                    const rawCart = localStorage.getItem(CART_STORAGE_KEY);
+                    const storedItems = rawCart ? JSON.parse(rawCart) : [];
+                    if (Array.isArray(storedItems) && storedItems.length > 0) {
+                        storedItems.forEach(function (stored) {
+                            const addBtns = Array.from(document.querySelectorAll('.btn-add-client-menu'));
+                            const matchedBtn = addBtns.find(function (btn) {
+                                return (stored.id && String(btn.dataset.id) === String(stored.id)) ||
+                                    (stored.name && String(btn.dataset.name) === String(stored.name));
+                            });
+                            if (matchedBtn) {
+                                const qtyToAdd = Math.max(1, parseInt(stored.qty, 10) || 1);
+                                for (let i = 0; i < qtyToAdd; i++) {
+                                    addClientItem(
+                                        matchedBtn.dataset.id,
+                                        matchedBtn.dataset.name,
+                                        matchedBtn.dataset.price,
+                                        matchedBtn.dataset.stock
+                                    );
+                                }
+                            }
+                        });
+                        localStorage.removeItem(CART_STORAGE_KEY);
+                    }
+                } catch (e) {}
+            }
+        }
+
+        document.querySelectorAll('.btn-add-client-menu').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                addClientItem(
+                    this.dataset.id,
+                    this.dataset.name,
+                    this.dataset.price,
+                    this.dataset.stock
+                );
+            });
+        });
+
+        const btnRefresh = document.getElementById('btnRefreshClientOrder');
+        if (btnRefresh) {
+            btnRefresh.addEventListener('click', function () {
+                resetClientOrder();
+                if (orderPageUrl) {
+                    window.location.href = orderPageUrl;
+                }
+            });
+        }
+
+        const namaInputEl = document.getElementById('nama_pemesan');
+        if (namaInputEl) {
+            namaInputEl.addEventListener('input', function () {
+                if (this.value.trim()) hideInlineAlert();
+                updatePayButtonState(getClientTotal());
+            });
+        }
+
+        const channelSelectEl = document.getElementById('midtrans_channel');
+        if (channelSelectEl) {
+            channelSelectEl.addEventListener('change', function () {
+                activeSnapSession = null;
+            });
+        }
+
+        const btnPay = document.getElementById('btnPayMidtransVa');
+        if (btnPay) {
+            btnPay.addEventListener('click', async function () {
+                if (orderSubmitting) return;
+
+                const namaInput = document.getElementById('nama_pemesan');
+                const itemsList = Object.values(clientCart);
+
+                if (!namaInput || !namaInput.value.trim()) {
+                    if (namaInput) namaInput.focus();
+                    showInlineAlert('Isi nama pemesan dulu sebelum membayar.');
+                    return;
+                }
+                if (itemsList.length === 0) {
+                    showInlineAlert('Pilih minimal 1 menu terlebih dahulu.');
+                    return;
+                }
+                if (typeof window.snap === 'undefined') {
+                    showInlineAlert('Midtrans Snap.js belum termuat. Pastikan MIDTRANS_CLIENT_KEY di .env sudah diisi dan koneksi internet aktif.');
+                    return;
+                }
+
+                hideInlineAlert();
+                const btn = this;
+                const originalHtml = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Memuat Pembayaran Midtrans...';
+
+                const openSnapPopup = function (snapToken, orderId) {
+                    activeSnapSession = { token: snapToken, orderId: orderId };
+                    startMidtransPolling(orderId);
+
+                    window.snap.pay(snapToken, {
+                        onSuccess: function (result) {
+                            stopMidtransPolling();
+                            const orderIdInput = document.getElementById('midtrans_order_id');
+                            if (orderIdInput) {
+                                orderIdInput.value = orderId || (result && result.order_id) || '';
+                            }
+                            onPaymentSuccess();
+                        },
+                        onPending: function () {
+                            showInlineAlert('Pesanan ' + orderId + ' tercatat BELUM LUNAS di Pesanan Saya. Selesaikan pembayaran di Simulator Midtrans, status akan otomatis berubah menjadi LUNAS.');
+                            btn.disabled = orderSubmitting;
+                            btn.innerHTML = originalHtml;
+                        },
+                        onError: function () {
+                            stopMidtransPolling();
+                            showInlineAlert('Pembayaran gagal diproses. Silakan coba lagi.');
+                            btn.disabled = orderSubmitting;
+                            btn.innerHTML = originalHtml;
+                        },
+                        onClose: function () {
+                            showInlineAlert('Pesanan ' + orderId + ' sudah tercatat di Pesanan Saya (status: BELUM LUNAS). Klik Bayar Sekarang lagi untuk membuka pembayaran atau cek menu Pesanan Saya.');
+                            btn.disabled = orderSubmitting;
+                            btn.innerHTML = originalHtml;
+                        }
+                    });
+                };
+
+                if (activeSnapSession && activeSnapSession.token && activeSnapSession.orderId) {
+                    openSnapPopup(activeSnapSession.token, activeSnapSession.orderId);
+                    return;
+                }
+
+                try {
+                    const response = await fetch(tokenEndpoint, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken
+                        },
+                        body: JSON.stringify({
+                            nama_pemesan: namaInput.value.trim(),
+                            no_hp_pemesan: document.getElementById('no_hp_pemesan').value.trim(),
+                            metode_pengambilan: document.getElementById('metode_pengambilan').value,
+                            payment_channel: document.getElementById('midtrans_channel').value,
+                            catatan_khusus: document.getElementById('catatan_khusus').value.trim(),
+                            items: itemsList.map(function (item) {
+                                return {
+                                    menu_id: item.id,
+                                    jumlah: item.qty
+                                };
+                            })
+                        })
+                    });
+
+                    const data = await response.json();
+
+                    if (!response.ok || !data.snap_token) {
+                        showInlineAlert(data.message || 'Gagal memulai pembayaran Midtrans.');
+                        btn.disabled = false;
+                        btn.innerHTML = originalHtml;
+                        return;
+                    }
+
+                    openSnapPopup(data.snap_token, data.order_id);
+                } catch (err) {
+                    stopMidtransPolling();
+                    showInlineAlert('Terjadi kesalahan jaringan saat menghubungi server Midtrans.');
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                }
+            });
+        }
+
+        const heroEl = document.getElementById('orderHeroDark');
+        const spotlightEl = document.getElementById('orderHeroSpotlight');
+        if (heroEl && spotlightEl) {
+            heroEl.addEventListener('mousemove', function (e) {
+                const rect = heroEl.getBoundingClientRect();
+                spotlightEl.style.left = (e.clientX - rect.left) + 'px';
+                spotlightEl.style.top = (e.clientY - rect.top) + 'px';
+            });
+        }
+
+        document.querySelectorAll('.js-order-tilt').forEach(function (card) {
+            if (card.classList.contains('is-sold-out')) return;
+            card.addEventListener('mousemove', function (e) {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const rotY = ((x / rect.width) - 0.5) * 10;
+                const rotX = -((y / rect.height) - 0.5) * 10;
+
+                card.style.setProperty('--gx', x + 'px');
+                card.style.setProperty('--gy', y + 'px');
+                card.style.transform = 'perspective(900px) rotateX(' + rotX + 'deg) rotateY(' + rotY + 'deg) translateY(-4px)';
+            });
+
+            card.addEventListener('mouseleave', function () {
+                card.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) translateY(0)';
+            });
+        });
+
+        updatePayButtonState(0);
+        hydrateCartFromMenuSelection();
     });
-
-    const heroEl = document.getElementById('orderHeroDark');
-    const spotlightEl = document.getElementById('orderHeroSpotlight');
-    if (heroEl && spotlightEl) {
-        heroEl.addEventListener('mousemove', function (e) {
-            const rect = heroEl.getBoundingClientRect();
-            spotlightEl.style.left = `${e.clientX - rect.left}px`;
-            spotlightEl.style.top = `${e.clientY - rect.top}px`;
-        });
-    }
-
-    document.querySelectorAll('.js-order-tilt').forEach(function (card) {
-        if (card.classList.contains('is-sold-out')) return;
-        card.addEventListener('mousemove', function (e) {
-            const rect = card.getBoundingClientRect();
-            const x = e.clientX - rect.left;
-            const y = e.clientY - rect.top;
-            const rotY = ((x / rect.width) - 0.5) * 10;
-            const rotX = -((y / rect.height) - 0.5) * 10;
-
-            card.style.setProperty('--gx', `${x}px`);
-            card.style.setProperty('--gy', `${y}px`);
-            card.style.transform = `perspective(900px) rotateX(${rotX}deg) rotateY(${rotY}deg) translateY(-4px)`;
-        });
-
-        card.addEventListener('mouseleave', function () {
-            card.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) translateY(0)';
-        });
-    });
-
-    updateQrisGenerator(0);
 </script>
 
 @endsection

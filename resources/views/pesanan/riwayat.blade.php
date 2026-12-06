@@ -41,6 +41,17 @@
         35%, 100% { left: 160%; }
     }
 
+    @keyframes cancelModalPop {
+        from {
+            opacity: 0;
+            transform: scale(0.92) translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+        }
+    }
+
     /* =========================================
 1. HEADER DARK LUXURY
        ========================================= */
@@ -399,6 +410,101 @@
         opacity: 0.92;
         transform: translateY(-1px);
     }
+
+    .btn-batal-pesanan {
+        background: #FFFFFF;
+        color: #b91c1c;
+        border: 1.5px solid #fca5a5;
+        border-radius: 50px;
+        padding: 7px 14px;
+        font-size: 12px;
+        font-weight: 700;
+        width: 100%;
+        cursor: pointer;
+        transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn-batal-pesanan:hover {
+        background: #fee2e2;
+        color: #991b1b;
+        border-color: #f87171;
+    }
+
+    /* MODAL KONFIRMASI BATAL DI TENGAH LAYAR */
+    .cancel-confirm-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(26, 15, 10, 0.72);
+        backdrop-filter: blur(5px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 2200;
+        padding: 20px;
+    }
+
+    .cancel-confirm-backdrop.show {
+        display: flex;
+    }
+
+    .cancel-confirm-modal {
+        background: #24140C;
+        color: var(--td-cream);
+        border: 1.5px solid rgba(242, 176, 107, 0.45);
+        border-radius: 24px;
+        padding: 28px 24px;
+        max-width: 400px;
+        width: 100%;
+        text-align: center;
+        box-shadow: 0 26px 56px rgba(0, 0, 0, 0.6);
+        animation: cancelModalPop 0.24s ease-out;
+    }
+
+    .cancel-confirm-icon {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: rgba(248, 113, 113, 0.14);
+        color: #fca5a5;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 30px;
+        margin-bottom: 14px;
+    }
+
+    .btn-cancel-keep {
+        background: rgba(248, 243, 234, 0.1);
+        color: var(--td-cream);
+        border: 1px solid rgba(248, 243, 234, 0.24);
+        border-radius: 50px;
+        padding: 9px 18px;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+    }
+
+    .btn-cancel-keep:hover {
+        background: rgba(248, 243, 234, 0.18);
+    }
+
+    .btn-cancel-proceed {
+        background: #dc2626;
+        color: #FFFFFF;
+        border: none;
+        border-radius: 50px;
+        padding: 9px 20px;
+        font-size: 13px;
+        font-weight: 800;
+        cursor: pointer;
+        transition: background-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .btn-cancel-proceed:hover {
+        background: #b91c1c;
+        transform: translateY(-1px);
+    }
 </style>
 
 <!-- HEADER HERO -->
@@ -423,8 +529,23 @@
     </div>
 </section>
 
-<section class="client-ord-page-wrap">
+<section class="client-ord-page-wrap"
+         id="clientOrdPageWrap"
+         data-status-url="{{ route('pelanggan.order.midtrans_status') }}"
+         data-csrf="{{ csrf_token() }}">
     <div class="container">
+
+        @if(session('success'))
+            <div class="alert alert-success rounded-4 border-0 shadow-sm mb-4">
+                <i class="bi bi-check-circle-fill me-1"></i> {{ session('success') }}
+            </div>
+        @endif
+
+        @if(session('error'))
+            <div class="alert alert-danger rounded-4 border-0 shadow-sm mb-4">
+                <i class="bi bi-exclamation-triangle-fill me-1"></i> {{ session('error') }}
+            </div>
+        @endif
 
         @php
             $sortedOrders = $orders->sortBy(function ($order) {
@@ -497,8 +618,10 @@
                         'dp' => 'badge-status-dp',
                         default => 'badge-status-pending',
                     };
+                    $isMenunggu = str_contains($status, 'menunggu') || str_contains($status, 'pending');
                     $isBatal = str_contains($status, 'batal') || str_contains($status, 'tolak');
                     $bisaBayarOnline = !$isBatal && $statusBayarKey !== 'lunas' && !in_array($bayarKey, ['cash', 'tunai'], true);
+                    $bisaDibatalkan = $isMenunggu && !$isBatal && $statusBayarKey !== 'lunas';
 
                     $vaNumber = $order->va_number ?? ($order->virtual_account ?? ($order->nomor_va ?? ''));
                     $paymentUrl = $order->payment_url ?? ($order->redirect_url ?? ($order->snap_redirect_url ?? ''));
@@ -593,6 +716,18 @@
                                     </button>
                                 </div>
                             @endif
+
+                            @if($bisaDibatalkan)
+                                <form action="{{ route('pelanggan.pesanan.batal', $order->id) }}"
+                                      method="POST"
+                                      class="mt-2 js-cancel-order-form"
+                                      data-order-code="{{ $order->kode_pesanan }}">
+                                    @csrf
+                                    <button type="button" class="btn-batal-pesanan js-open-cancel-modal">
+                                        <i class="bi bi-x-circle me-1"></i> Batalkan Pesanan
+                                    </button>
+                                </form>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -607,15 +742,90 @@
     </div>
 </section>
 
+<!-- MODAL KONFIRMASI BATAL DI TENGAH LAYAR -->
+<div id="cancelConfirmBackdrop" class="cancel-confirm-backdrop" role="dialog" aria-modal="true" aria-labelledby="cancelModalTitle">
+    <div class="cancel-confirm-modal">
+        <div class="cancel-confirm-icon">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+        </div>
+        <h5 id="cancelModalTitle" class="fw-bold text-white mb-2">Batalkan Pesanan?</h5>
+        <p id="cancelModalDesc" class="small mb-4" style="color: var(--td-soft-cream); line-height: 1.6;">
+            Pesanan akan dibatalkan dan stok menu akan dikembalikan.
+        </p>
+        <div class="d-flex justify-content-center gap-2">
+            <button type="button" id="btnKeepOrder" class="btn-cancel-keep">
+                Tidak, Simpan
+            </button>
+            <button type="button" id="btnConfirmCancelOrder" class="btn-cancel-proceed">
+                <i class="bi bi-x-circle me-1"></i> Ya, Batalkan
+            </button>
+        </div>
+    </div>
+</div>
+
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        const pageWrapEl = document.getElementById('clientOrdPageWrap');
+        const statusEndpoint = pageWrapEl ? pageWrapEl.dataset.statusUrl : '';
+        const csrfToken = pageWrapEl ? pageWrapEl.dataset.csrf : '';
+
+        // Modal konfirmasi pembatalan di tengah layar
+        const cancelBackdrop = document.getElementById('cancelConfirmBackdrop');
+        const cancelDesc = document.getElementById('cancelModalDesc');
+        const btnKeepOrder = document.getElementById('btnKeepOrder');
+        const btnConfirmCancel = document.getElementById('btnConfirmCancelOrder');
+        let pendingCancelForm = null;
+
+        function openCancelModal(form, orderCode) {
+            pendingCancelForm = form;
+            if (cancelDesc) {
+                cancelDesc.textContent = orderCode
+                    ? ('Yakin ingin membatalkan pesanan ' + orderCode + '? Stok menu akan dikembalikan otomatis.')
+                    : 'Yakin ingin membatalkan pesanan ini? Stok menu akan dikembalikan otomatis.';
+            }
+            if (cancelBackdrop) cancelBackdrop.classList.add('show');
+        }
+
+        function closeCancelModal() {
+            pendingCancelForm = null;
+            if (cancelBackdrop) cancelBackdrop.classList.remove('show');
+        }
+
+        document.querySelectorAll('.js-open-cancel-modal').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const form = this.closest('.js-cancel-order-form');
+                const orderCode = form ? (form.dataset.orderCode || '') : '';
+                if (form) openCancelModal(form, orderCode);
+            });
+        });
+
+        if (btnKeepOrder) {
+            btnKeepOrder.addEventListener('click', closeCancelModal);
+        }
+
+        if (cancelBackdrop) {
+            cancelBackdrop.addEventListener('click', function (e) {
+                if (e.target === cancelBackdrop) closeCancelModal();
+            });
+        }
+
+        if (btnConfirmCancel) {
+            btnConfirmCancel.addEventListener('click', function () {
+                if (pendingCancelForm) {
+                    const formToSubmit = pendingCancelForm;
+                    closeCancelModal();
+                    formToSubmit.submit();
+                }
+            });
+        }
+
         const heroEl = document.getElementById('clientOrdHeroDark');
         const spotlightEl = document.getElementById('clientOrdHeroSpotlight');
         if (heroEl && spotlightEl) {
             heroEl.addEventListener('mousemove', function (e) {
                 const rect = heroEl.getBoundingClientRect();
-                spotlightEl.style.left = `${e.clientX - rect.left}px`;
-                spotlightEl.style.top = `${e.clientY - rect.top}px`;
+                spotlightEl.style.left = (e.clientX - rect.left) + 'px';
+                spotlightEl.style.top = (e.clientY - rect.top) + 'px';
             });
         }
 
@@ -627,9 +837,9 @@
                 const rotY = ((x / rect.width) - 0.5) * 8;
                 const rotX = -((y / rect.height) - 0.5) * 8;
 
-                card.style.setProperty('--gx', `${x}px`);
-                card.style.setProperty('--gy', `${y}px`);
-                card.style.transform = `perspective(900px) rotateX(${rotX}deg) rotateY(${rotY}deg) translateY(-3px)`;
+                card.style.setProperty('--gx', x + 'px');
+                card.style.setProperty('--gy', y + 'px');
+                card.style.transform = 'perspective(900px) rotateX(' + rotX + 'deg) rotateY(' + rotY + 'deg) translateY(-3px)';
             });
 
             card.addEventListener('mouseleave', function () {
@@ -638,7 +848,7 @@
         });
 
         function applyPaymentInstruction(card, payload, fallbackTotal) {
-            if (!card) return;
+            if (!card || !payload) return;
             const vaBox = card.querySelector('.js-va-box');
             const vaNumberEl = card.querySelector('.js-va-number');
             const vaLabelEl = card.querySelector('.js-va-label');
@@ -653,12 +863,16 @@
             if (vaBox && (va || payUrl)) {
                 vaBox.style.display = 'block';
                 if (vaNumberEl) vaNumberEl.textContent = va || '';
-                if (vaLabelEl) vaLabelEl.textContent = va ? `Nomor VA${bank ? ' (' + bank + ')' : ''}` : 'Instruksi Pembayaran';
+                if (vaLabelEl) {
+                    vaLabelEl.textContent = va
+                        ? ('Nomor VA' + (bank ? ' (' + bank + ')' : ''))
+                        : 'Instruksi Pembayaran';
+                }
                 if (vaHintEl && fallbackTotal) {
                     const formatted = Number(fallbackTotal).toLocaleString('id-ID');
                     vaHintEl.textContent = va
-                        ? `Transfer ke nomor VA di atas sebesar Rp${formatted}, lalu klik Cek Status Pembayaran Midtrans.`
-                        : `Selesaikan pembayaran sebesar Rp${formatted}, lalu klik Cek Status Pembayaran Midtrans.`;
+                        ? ('Transfer ke nomor VA di atas sebesar Rp' + formatted + ', lalu klik Cek Status Pembayaran Midtrans.')
+                        : ('Selesaikan pembayaran sebesar Rp' + formatted + ', lalu klik Cek Status Pembayaran Midtrans.');
                 }
                 if (vaLinkWrap && vaLinkEl) {
                     if (payUrl) {
@@ -673,13 +887,17 @@
 
         document.querySelectorAll('.js-copy-va').forEach(function (copyBtn) {
             copyBtn.addEventListener('click', async function () {
-                const vaText = this.dataset.va || this.closest('.js-va-box')?.querySelector('.js-va-number')?.textContent?.trim() || '';
+                const vaBox = this.closest('.js-va-box');
+                const vaNumberNode = vaBox ? vaBox.querySelector('.js-va-number') : null;
+                const vaText = this.dataset.va || (vaNumberNode ? vaNumberNode.textContent.trim() : '');
                 if (!vaText) return;
                 try {
                     await navigator.clipboard.writeText(vaText);
                     const prev = this.innerHTML;
                     this.innerHTML = '<i class="bi bi-check2"></i> Tersalin';
-                    setTimeout(() => { this.innerHTML = prev; }, 1600);
+                    setTimeout(function () {
+                        copyBtn.innerHTML = prev;
+                    }, 1600);
                 } catch (e) {}
             });
         });
@@ -687,6 +905,7 @@
         document.querySelectorAll('.js-bayar-pesanan').forEach(function (btn) {
             btn.addEventListener('click', async function () {
                 const card = this.closest('.client-ord-card');
+                const vaBoxEl = card ? card.querySelector('.js-va-box') : null;
                 const orderId = this.dataset.orderId;
                 const directUrl = this.dataset.paymentUrl;
                 const directToken = this.dataset.snapToken;
@@ -695,15 +914,15 @@
 
                 if (directToken && window.snap && typeof window.snap.pay === 'function') {
                     window.snap.pay(directToken, {
-                        onSuccess: () => window.location.reload(),
-                        onPending: () => window.location.reload(),
+                        onSuccess: function () { window.location.reload(); },
+                        onPending: function () { window.location.reload(); }
                     });
                     return;
                 }
 
                 if (directVa) {
                     applyPaymentInstruction(card, { va_number: directVa }, total);
-                    card?.querySelector('.js-va-box')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    if (vaBoxEl) vaBoxEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                     return;
                 }
 
@@ -717,12 +936,12 @@
                 this.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Memuat instruksi...';
 
                 try {
-                    const res = await fetch("{{ route('pelanggan.order.midtrans_status') }}", {
+                    const res = await fetch(statusEndpoint, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
                             'Accept': 'application/json',
-                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                            'X-CSRF-TOKEN': csrfToken
                         },
                         body: JSON.stringify({ order_id: orderId })
                     });
@@ -735,8 +954,8 @@
 
                     if (data.snap_token && window.snap && typeof window.snap.pay === 'function') {
                         window.snap.pay(data.snap_token, {
-                            onSuccess: () => window.location.reload(),
-                            onPending: () => window.location.reload(),
+                            onSuccess: function () { window.location.reload(); },
+                            onPending: function () { window.location.reload(); }
                         });
                         return;
                     }
@@ -764,19 +983,20 @@
         document.querySelectorAll('.js-cek-midtrans').forEach(function (btn) {
             btn.addEventListener('click', async function () {
                 const card = this.closest('.client-ord-card');
+                const payBtn = card ? card.querySelector('.js-bayar-pesanan') : null;
                 const orderId = this.dataset.orderId;
-                const total = card?.querySelector('.js-bayar-pesanan')?.dataset.total;
+                const total = payBtn ? payBtn.dataset.total : null;
                 const originalHtml = this.innerHTML;
                 this.disabled = true;
                 this.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Mengecek...';
 
                 try {
-                    const res = await fetch("{{ route('pelanggan.order.midtrans_status') }}", {
+                    const res = await fetch(statusEndpoint, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
                             'Accept': 'application/json',
-                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                            'X-CSRF-TOKEN': csrfToken
                         },
                         body: JSON.stringify({ order_id: orderId })
                     });
@@ -786,14 +1006,14 @@
                         return;
                     }
                     applyPaymentInstruction(card, data, total);
-                    this.innerHTML = '<i class="bi bi-hourglass-split me-1"></i> Status: ' + String(data.transaction_status || 'pending').toUpperCase();
-                    setTimeout(() => {
-                        this.disabled = false;
-                        this.innerHTML = originalHtml;
+                    btn.innerHTML = '<i class="bi bi-hourglass-split me-1"></i> Status: ' + String(data.transaction_status || 'pending').toUpperCase();
+                    setTimeout(function () {
+                        btn.disabled = false;
+                        btn.innerHTML = originalHtml;
                     }, 2200);
                 } catch (e) {
-                    this.disabled = false;
-                    this.innerHTML = originalHtml;
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
                 }
             });
         });

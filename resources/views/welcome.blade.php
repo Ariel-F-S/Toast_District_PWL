@@ -477,7 +477,7 @@
     }
 
     /* =========================================
-4. RUNNING TICKER & TOP 3 BEST SELLER SPOTLIGHT + SEMUA MENU
+4. RUNNING TICKER & TOP 3 BEST SELLER SPOTLIGHT + MENU PILIHAN
        ========================================= */
     .kinetic-strip {
         background: linear-gradient(90deg, var(--td-caramel), var(--td-amber), var(--td-caramel));
@@ -559,25 +559,6 @@
 
     .bestseller-mini-box:hover .bestseller-spotlight-img {
         transform: scale(1.1) rotate(-3deg);
-    }
-
-    .menu-filter-pill {
-        background: #EFE4D4;
-        border: 1px solid #DFCBB2;
-        color: var(--td-espresso);
-        font-size: 12.5px;
-        font-weight: 700;
-        padding: 8px 18px;
-        border-radius: 50px;
-        cursor: pointer;
-        transition: all 0.25s ease;
-    }
-
-    .menu-filter-pill.active,
-    .menu-filter-pill:hover {
-        background: var(--td-espresso);
-        color: var(--td-amber);
-        border-color: var(--td-espresso);
     }
 
     .tilt-menu-card {
@@ -682,13 +663,13 @@
         padding: 8px 16px;
         border-radius: 50px;
         text-decoration: none;
-        transition: background-color 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        transition: background-color 0.25s ease, color 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
     .btn-buy-pill:hover {
         background-color: var(--td-caramel);
         color: var(--td-espresso);
-        transform: scale(1.07);
+        transform: scale(1.05);
     }
 
     .btn-detail-pill {
@@ -1162,6 +1143,8 @@
     $firstCraftName = $craftCarouselItems->first()['name'] ?? ($mSecond->nama_menu ?? 'Signature Toast');
 
     $orderHref = auth()->check() ? url('/menu') : url('/login');
+    $catalogHref = url('/menu');
+    $homeMenus = $menus->take(4);
 
     $reviewsRow1 = [
         ['initials' => 'A*', 'name' => 'Al**a K***ma', 'tag' => 'Choco Crunchy Toast', 'text' => 'Rotinya tebal tapi luarnya garing banget! Cokelat crunchy-nya lumer melimpah sampai gigitan terakhir, pas buat nemenin nugas.'],
@@ -1292,7 +1275,7 @@
 </div>
 
 <!-- =========================================================
-2. TOP 3 BEST SELLER SPOTLIGHT (GIF CHOCO & TIRAMISU) + SEMUA MENU
+2. TOP 3 BEST SELLER SPOTLIGHT + CUPLIKAN MENU PILIHAN
      ========================================================= -->
 <section id="menu-pilihan" class="menu-showcase-wrap">
     <div class="container">
@@ -1359,34 +1342,29 @@
             </div>
         @endif
 
-        <!-- Header & Filter List Menu -->
+        <!-- Header & Navigasi Lihat Semua -->
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4 gap-3 slam-reveal">
             <div>
-                <p class="kicker-brown">Daftar Menu Lengkap</p>
-                <h2 class="serif-section-title mb-1">Semua Varian toast.district</h2>
-                <p class="text-muted mb-0" style="font-size: 14.5px;">Pilih varian favoritmu dan klik detail atau pesan langsung.</p>
+                <p class="kicker-brown">Pilihan Varian</p>
+                <h2 class="serif-section-title mb-1">Menu Pilihan toast.district</h2>
+                <p class="text-muted mb-0" style="font-size: 14.5px;">Cuplikan varian favoritmu—klik detail, pesan langsung, atau lihat seluruh menu.</p>
             </div>
 
-            <div class="d-flex flex-wrap gap-2" id="menuCategoryFilters">
-                <button type="button" class="menu-filter-pill active" data-filter="all">Semua</button>
-                <button type="button" class="menu-filter-pill" data-filter="bestseller"><i class="bi bi-award-fill me-1"></i>Best Seller</button>
-                <button type="button" class="menu-filter-pill" data-filter="sweet">Sweet Toast</button>
-                <button type="button" class="menu-filter-pill" data-filter="salted">Salted Toast</button>
-            </div>
+            <a href="{{ $catalogHref }}" class="btn-buy-pill px-4 py-2 d-inline-flex align-items-center gap-2 align-self-md-end">
+                <span>Lihat Semua</span>
+                <i class="bi bi-arrow-right"></i>
+            </a>
         </div>
 
-        <div class="row g-4" id="allMenusGrid">
-            @forelse ($menus as $idx => $menu)
+        <div class="row g-4" id="featuredMenusGrid">
+            @forelse ($homeMenus as $idx => $menu)
                 @php
                     $menuImg = $getMenuImg($menu);
                     $isSweet = in_array(strtolower($menu->kategori ?? ''), ['sweet', 'manis']);
-                    $catSlug = $isSweet ? 'sweet' : 'salted';
                     $isBestSeller = $checkIsBestSeller($menu->nama_menu);
+                    $formattedPrice = !empty($menu->harga) ? 'Rp ' . number_format($menu->harga, 0, ',', '.') : 'Best Seller';
                 @endphp
-                <div class="col-12 col-sm-6 col-lg-3 slam-reveal menu-grid-item"
-                     data-category="{{ $catSlug }}"
-                     data-bestseller="{{ $isBestSeller ? '1' : '0' }}"
-                     data-delay="{{ ($idx % 4) * 75 }}">
+                <div class="col-12 col-sm-6 col-lg-3 slam-reveal" data-delay="{{ ($idx % 4) * 75 }}">
                     <div class="tilt-menu-card js-tilt-card {{ $isBestSeller ? 'is-best-seller-card' : '' }}">
                         <div class="card-gloss-sheen"></div>
 
@@ -1419,7 +1397,7 @@
                         <div class="pt-3 border-top d-flex flex-column gap-2" style="border-color: #EFE5D8 !important;">
                             <div class="d-flex justify-content-between align-items-center">
                                 <span class="fw-bold" style="color: var(--td-caramel);">
-                                    {{ !empty($menu->harga) ? 'Rp ' . number_format($menu->harga, 0, ',', '.') : 'Best Seller' }}
+                                    {{ $formattedPrice }}
                                 </span>
                                 <a href="{{ $orderHref }}" class="btn-buy-pill">
                                     + Pesan
@@ -1429,7 +1407,7 @@
                                     class="btn-detail-pill w-100 js-open-detail"
                                     data-name="{{ $menu->nama_menu }}"
                                     data-desc="{{ $menu->deskripsi ?? 'Dipanggang hangat dengan isian melimpah' }}"
-                                    data-price="{{ !empty($menu->harga) ? 'Rp' . number_format($menu->harga, 0, ',', '.') : 'Signature' }}"
+                                    data-price="{{ $formattedPrice }}"
                                     data-img="{{ $menuImg }}"
                                     data-category="{{ $isSweet ? 'Sweet Toast' : 'Salted Toast' }}"
                                     data-sweet="{{ $isSweet ? '1' : '0' }}"
@@ -1445,6 +1423,15 @@
                 </div>
             @endforelse
         </div>
+
+        @if ($menus->count() > $homeMenus->count())
+            <div class="text-center mt-5 slam-reveal">
+                <a href="{{ $catalogHref }}" class="btn-detail-pill px-4 py-2 d-inline-flex align-items-center gap-2">
+                    <span>Lihat Semua {{ $menus->count() }} Varian Menu</span>
+                    <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        @endif
     </div>
 </section>
 
@@ -1790,32 +1777,7 @@
             });
         }
 
-        // 3. Filter Kategori & Best Seller di Section Semua Menu
-        const filterBtns = document.querySelectorAll('.menu-filter-pill');
-        const menuItems = document.querySelectorAll('.menu-grid-item');
-
-        filterBtns.forEach(btn => {
-            btn.addEventListener('click', () => {
-                filterBtns.forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                const filterVal = btn.getAttribute('data-filter');
-
-                menuItems.forEach(item => {
-                    const cat = item.getAttribute('data-category');
-                    const isBest = item.getAttribute('data-bestseller') === '1';
-
-                    if (filterVal === 'all') {
-                        item.style.display = '';
-                    } else if (filterVal === 'bestseller') {
-                        item.style.display = isBest ? '' : 'none';
-                    } else {
-                        item.style.display = (cat === filterVal) ? '' : 'none';
-                    }
-                });
-            });
-        });
-
-        // 4. Interactive 3D Tilt + Glossy Glare pada Kartu Menu
+        // 3. Interactive 3D Tilt + Glossy Glare pada Kartu Menu
         const tiltCards = document.querySelectorAll('.js-tilt-card');
         tiltCards.forEach(card => {
             card.addEventListener('mousemove', (e) => {
@@ -1835,7 +1797,7 @@
             });
         });
 
-        // 5. Dynamic Auto-Rotating Menu Image & Interactive Feature Tabs (Racikan yang Bikin Nagih)
+        // 4. Dynamic Auto-Rotating Menu Image & Interactive Feature Tabs (Racikan yang Bikin Nagih)
         const craftDynamicImg = document.getElementById('craftDynamicImg');
         const craftDynamicName = document.getElementById('craftDynamicName');
         let craftMenuList = [];
@@ -1908,7 +1870,7 @@
             btn.addEventListener('mouseenter', switchCraft);
         });
 
-        // 6. Popup Detail Menu
+        // 5. Popup Detail Menu
         const detailOverlay = document.getElementById('menuDetailOverlay');
         const detailCategoryBadge = document.getElementById('detailCategoryBadge');
         const detailBestBadge = document.getElementById('detailBestBadge');
@@ -1965,7 +1927,7 @@
             });
         }
 
-        // 7. Scroll Reveal Observer
+        // 6. Scroll Reveal Observer
         const revealEls = document.querySelectorAll('.slam-reveal');
         const observer = new IntersectionObserver((entries, obs) => {
             entries.forEach(entry => {
