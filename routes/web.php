@@ -1,14 +1,14 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\DB;
+use App\Http\Controllers\KasirController;
+use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\MenuController;
+use App\Http\Controllers\PesananController;
+use App\Http\Controllers\UserController;
 use App\Models\Menu;
 use App\Models\User;
-use App\Http\Controllers\UserController;
-use App\Http\Controllers\MenuController;
-use App\Http\Controllers\KasirController;
-use App\Http\Controllers\PesananController;
-use App\Http\Controllers\LaporanController;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     $menus = Menu::all();
@@ -65,6 +65,7 @@ Route::middleware(['auth', 'role:kasir'])->prefix('kasir')->group(function () {
     Route::get('/', [KasirController::class, 'index'])->name('kasir.index');
     Route::post('/transaksi', [KasirController::class, 'store'])->name('kasir.store');
     Route::get('/struk/{order}', [KasirController::class, 'struk'])->name('kasir.struk');
+    Route::get('/pesanan/notifikasi', [PesananController::class, 'onlineNotifications'])->name('kasir.pesanan.notifikasi');
 });
 
 Route::middleware(['auth'])->prefix('pelanggan')->group(function () {
@@ -73,6 +74,7 @@ Route::middleware(['auth'])->prefix('pelanggan')->group(function () {
     Route::post('/order/midtrans-token', [PesananController::class, 'createMidtransToken'])->name('pelanggan.order.midtrans_token');
     Route::post('/order/midtrans-status', [PesananController::class, 'checkMidtransStatus'])->name('pelanggan.order.midtrans_status');
     Route::get('/pesanan', [PesananController::class, 'riwayat'])->name('pelanggan.pesanan');
+    Route::post('/pesanan/{pesanan}/batal', [PesananController::class, 'batal'])->name('pelanggan.pesanan.batal');
 });
 
 Route::middleware(['auth'])->group(function () {
@@ -86,6 +88,3 @@ Route::middleware(['auth', 'role:kasir'])->group(function () {
     Route::get('/pesanan', [PesananController::class, 'index'])->name('pesanan.index');
     Route::patch('/pesanan/{order}/status', [PesananController::class, 'updateStatus'])->name('pesanan.updateStatus');
 });
-
-Route::post('/pelanggan/pesanan/{pesanan}/batal', [PesananController::class, 'batal'])
-    ->name('pelanggan.pesanan.batal');

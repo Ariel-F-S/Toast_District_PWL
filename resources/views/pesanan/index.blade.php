@@ -41,8 +41,19 @@
         35%, 100% { left: 160%; }
     }
 
+    @keyframes queueNotifSlideIn {
+        from {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
     /* =========================================
-       1. HEADER DARK LUXURY
+1. HEADER DARK LUXURY
        ========================================= */
     .queue-hero-dark {
         position: relative;
@@ -101,7 +112,7 @@
     }
 
     /* =========================================
-       2. FILTER & KARTU ANTREAN PESANAN
+2. FILTER, NOTIFIKASI & KARTU ANTREAN PESANAN
        ========================================= */
     .queue-page-wrap {
         background: var(--td-cream);
@@ -136,6 +147,50 @@
         color: var(--td-espresso);
         border-color: var(--td-caramel);
         box-shadow: 0 8px 18px rgba(200, 125, 75, 0.25);
+    }
+
+    .queue-online-notif {
+        background: #24140C;
+        color: var(--td-cream);
+        border: 1.5px solid rgba(242, 176, 107, 0.55);
+        border-radius: 20px;
+        padding: 16px 20px;
+        box-shadow: 0 14px 30px rgba(26, 15, 10, 0.18);
+        animation: queueNotifSlideIn 0.28s ease-out;
+    }
+
+    .btn-queue-reload {
+        background: linear-gradient(135deg, var(--td-amber) 0%, var(--td-caramel) 100%);
+        color: var(--td-espresso);
+        border: none;
+        border-radius: 50px;
+        padding: 7px 16px;
+        font-size: 12.5px;
+        font-weight: 800;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: transform 0.2s ease;
+    }
+
+    .btn-queue-reload:hover {
+        transform: translateY(-1px);
+    }
+
+    .btn-queue-dismiss {
+        background: rgba(248, 243, 234, 0.1);
+        color: var(--td-cream);
+        border: 1px solid rgba(248, 243, 234, 0.25);
+        border-radius: 50px;
+        padding: 7px 14px;
+        font-size: 12.5px;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color 0.2s ease;
+    }
+
+    .btn-queue-dismiss:hover {
+        background: rgba(248, 243, 234, 0.18);
     }
 
     .queue-order-card {
@@ -203,6 +258,16 @@
         font-size: 12.5px;
         color: #5C493B;
         margin-bottom: 14px;
+    }
+
+    .queue-wait-pay-box {
+        background: #FFF7ED;
+        border: 1px dashed #FDBA74;
+        border-radius: 14px;
+        padding: 9px 12px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #9A3412;
     }
 
     .queue-total-row {
@@ -385,8 +450,38 @@
     </div>
 </section>
 
-<section class="queue-page-wrap">
+<section class="queue-page-wrap"
+         id="queuePageWrap"
+         data-notif-url="{{ route('kasir.pesanan.notifikasi') }}"
+         data-last-id="{{ (int) (($orders ?? collect())->max('id') ?? 0) }}">
     <div class="container">
+
+        <!-- Banner Notifikasi Pesanan Online Baru -->
+        <div id="kasirOnlineNotifBanner"
+             class="queue-online-notif d-none justify-content-between align-items-center flex-wrap gap-3 mb-4"
+             role="status"
+             aria-live="polite">
+            <div class="d-flex align-items-center gap-3">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-circle"
+                     style="width: 42px; height: 42px; background: rgba(242, 176, 107, 0.16); color: var(--td-amber);">
+                    <i class="bi bi-bell-fill fs-5"></i>
+                </div>
+                <div>
+                    <div id="kasirNotifTitle" class="fw-bold" style="color: var(--td-amber);">
+                        Pesanan Online Baru Masuk!
+                    </div>
+                    <div id="kasirNotifDetail" class="small" style="color: var(--td-soft-cream);"></div>
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="button" id="btnReloadKasirOrders" class="btn-queue-reload">
+                    <i class="bi bi-arrow-clockwise me-1"></i> Muat Ulang Pesanan
+                </button>
+                <button type="button" id="btnDismissKasirNotif" class="btn-queue-dismiss">
+                    Tutup
+                </button>
+            </div>
+        </div>
 
         @if(session('success'))
             <div class="alert alert-success rounded-4 border-0 shadow-sm mb-4">
@@ -433,7 +528,7 @@
             @forelse($sortedOrders as $order)
                 @php
                     $items = $detailsByOrder[$order->id] ?? [];
-                    $status = strtolower($order->status_pesanan);
+                    $status = strtolower((string) ($order->status_pesanan ?? 'menunggu'));
                     $rawWaktu = $order->created_at ?? $order->tanggal_transaksi ?? null;
                     $waktuOrder = $rawWaktu ? \Carbon\Carbon::parse($rawWaktu)->timezone('Asia/Jakarta') : null;
 
@@ -453,6 +548,34 @@
 
                         default => 'status-default',
                     };
+
+                    $rawMetode = strtolower($order->metode_pembayaran ?? '');
+                    $rawJenis = strtolower($order->jenis_pembayaran ?? 'tunai');
+                    $bayarKey = ($rawMetode !== '' && !($rawMetode === 'cash' && $rawJenis === 'qris')) ? $rawMetode : $rawJenis;
+                    $bayarLabel = match ($bayarKey) {
+                        'bca_va', 'bca' => 'BCA VA',
+                        'bri_va', 'bri' => 'BRI VA',
+                        'bni_va', 'bni' => 'BNI VA',
+                        'cash', 'tunai' => 'TUNAI',
+                        default => strtoupper(str_replace('_', ' ', $bayarKey)),
+                    };
+                    $bayarClass = match ($bayarKey) {
+                        'bca_va', 'bca' => 'badge-bayar-bca',
+                        'bri_va', 'bri' => 'badge-bayar-bri',
+                        'bni_va', 'bni' => 'badge-bayar-bni',
+                        'cash', 'tunai' => 'badge-bayar-tunai',
+                        default => 'badge-bayar-qris',
+                    };
+                    $statusBayarKey = strtolower($order->status_pembayaran ?? 'belum_lunas');
+                    $statusBayarClass = match ($statusBayarKey) {
+                        'lunas' => 'badge-status-lunas',
+                        'dp' => 'badge-status-dp',
+                        default => 'badge-status-pending',
+                    };
+
+                    $isCashPayment = in_array($bayarKey, ['cash', 'tunai'], true);
+                    $isCancelledOrder = str_contains($status, 'batal') || str_contains($status, 'tolak') || $statusBayarKey === 'dibatalkan';
+                    $canProcessOrder = !$isCancelledOrder && ($statusBayarKey === 'lunas' || $isCashPayment);
                 @endphp
                 <div class="col-md-6 col-lg-4">
                     <div class="queue-order-card js-queue-tilt">
@@ -473,31 +596,6 @@
                                 <span class="queue-meta-label">Pengambilan:</span>
                                 <span>{{ $order->metode_pengambilan === 'dine_in' ? 'Dine-In' : 'Pick-Up (Ambil Sendiri)' }}</span>
                             </div>
-                            @php
-                                $rawMetode = strtolower($order->metode_pembayaran ?? '');
-                                $rawJenis = strtolower($order->jenis_pembayaran ?? 'tunai');
-                                $bayarKey = ($rawMetode !== '' && !($rawMetode === 'cash' && $rawJenis === 'qris')) ? $rawMetode : $rawJenis;
-                                $bayarLabel = match ($bayarKey) {
-                                    'bca_va', 'bca' => 'BCA VA',
-                                    'bri_va', 'bri' => 'BRI VA',
-                                    'bni_va', 'bni' => 'BNI VA',
-                                    'cash', 'tunai' => 'TUNAI',
-                                    default => strtoupper(str_replace('_', ' ', $bayarKey)),
-                                };
-                                $bayarClass = match ($bayarKey) {
-                                    'bca_va', 'bca' => 'badge-bayar-bca',
-                                    'bri_va', 'bri' => 'badge-bayar-bri',
-                                    'bni_va', 'bni' => 'badge-bayar-bni',
-                                    'cash', 'tunai' => 'badge-bayar-tunai',
-                                    default => 'badge-bayar-qris',
-                                };
-                                $statusBayarKey = strtolower($order->status_pembayaran ?? 'belum_lunas');
-                                $statusBayarClass = match ($statusBayarKey) {
-                                    'lunas' => 'badge-status-lunas',
-                                    'dp' => 'badge-status-dp',
-                                    default => 'badge-status-pending',
-                                };
-                            @endphp
                             <div class="small mb-1">
                                 <span class="queue-meta-label">Pembayaran:</span>
                                 <span class="badge rounded-pill px-2 py-1 {{ $bayarClass }}">{{ $bayarLabel }}</span>
@@ -534,29 +632,36 @@
                                 <span class="queue-total-amount">Rp{{ number_format($order->total_harga, 0, ',', '.') }}</span>
                             </div>
 
-                            <div class="d-flex gap-2">
-                                @if($order->status_pesanan !== 'siap_diambil' && $order->status_pesanan !== 'selesai')
-                                    <form action="{{ route('pesanan.updateStatus', $order->id) }}" method="POST" class="flex-fill">
-                                        @csrf
-                                        @method('PATCH')
-                                        <input type="hidden" name="status_pesanan" value="siap_diambil">
-                                        <button type="submit" class="btn-queue-ready">
-                                            Siap Diambil
-                                        </button>
-                                    </form>
-                                @endif
+                            @if($canProcessOrder)
+                                <div class="d-flex gap-2">
+                                    @if($order->status_pesanan !== 'siap_diambil' && $order->status_pesanan !== 'selesai')
+                                        <form action="{{ route('pesanan.updateStatus', $order->id) }}" method="POST" class="flex-fill">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="status_pesanan" value="siap_diambil">
+                                            <button type="submit" class="btn-queue-ready">
+                                                Siap Diambil
+                                            </button>
+                                        </form>
+                                    @endif
 
-                                @if($order->status_pesanan !== 'selesai')
-                                    <form action="{{ route('pesanan.updateStatus', $order->id) }}" method="POST" class="flex-fill">
-                                        @csrf
-                                        @method('PATCH')
-                                        <input type="hidden" name="status_pesanan" value="selesai">
-                                        <button type="submit" class="btn-queue-done">
-                                            Sudah Diambil / Selesai
-                                        </button>
-                                    </form>
-                                @endif
-                            </div>
+                                    @if($order->status_pesanan !== 'selesai')
+                                        <form action="{{ route('pesanan.updateStatus', $order->id) }}" method="POST" class="flex-fill">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="status_pesanan" value="selesai">
+                                            <button type="submit" class="btn-queue-done">
+                                                Sudah Diambil / Selesai
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
+                            @elseif(!$isCancelledOrder)
+                                <div class="queue-wait-pay-box">
+                                    <i class="bi bi-clock-history me-1"></i>
+                                    Menunggu pembayaran {{ $bayarLabel }} lunas sebelum diproses.
+                                </div>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -578,8 +683,8 @@
         if (heroEl && spotlightEl) {
             heroEl.addEventListener('mousemove', function (e) {
                 const rect = heroEl.getBoundingClientRect();
-                spotlightEl.style.left = `${e.clientX - rect.left}px`;
-                spotlightEl.style.top = `${e.clientY - rect.top}px`;
+                spotlightEl.style.left = (e.clientX - rect.left) + 'px';
+                spotlightEl.style.top = (e.clientY - rect.top) + 'px';
             });
         }
 
@@ -591,15 +696,94 @@
                 const rotY = ((x / rect.width) - 0.5) * 8;
                 const rotX = -((y / rect.height) - 0.5) * 8;
 
-                card.style.setProperty('--gx', `${x}px`);
-                card.style.setProperty('--gy', `${y}px`);
-                card.style.transform = `perspective(900px) rotateX(${rotX}deg) rotateY(${rotY}deg) translateY(-3px)`;
+                card.style.setProperty('--gx', x + 'px');
+                card.style.setProperty('--gy', y + 'px');
+                card.style.transform = 'perspective(900px) rotateX(' + rotX + 'deg) rotateY(' + rotY + 'deg) translateY(-3px)';
             });
 
             card.addEventListener('mouseleave', function () {
                 card.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) translateY(0)';
             });
         });
+
+        // Notifikasi pesanan online baru untuk kasir
+        const wrapEl = document.getElementById('queuePageWrap');
+        const notifUrl = wrapEl ? wrapEl.dataset.notifUrl : '';
+        let lastSeenId = wrapEl ? Number(wrapEl.dataset.lastId || 0) : 0;
+
+        const bannerEl = document.getElementById('kasirOnlineNotifBanner');
+        const titleEl = document.getElementById('kasirNotifTitle');
+        const detailEl = document.getElementById('kasirNotifDetail');
+        const reloadBtn = document.getElementById('btnReloadKasirOrders');
+        const dismissBtn = document.getElementById('btnDismissKasirNotif');
+        let queuedOrders = [];
+
+        function playNotifBeep() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, ctx.currentTime);
+                gain.gain.setValueAtTime(0.08, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.25);
+            } catch (e) {}
+        }
+
+        if (reloadBtn) {
+            reloadBtn.addEventListener('click', function () {
+                window.location.reload();
+            });
+        }
+
+        if (dismissBtn && bannerEl) {
+            dismissBtn.addEventListener('click', function () {
+                queuedOrders = [];
+                bannerEl.classList.add('d-none');
+                bannerEl.classList.remove('d-flex');
+            });
+        }
+
+        async function pollOnlineOrders() {
+            if (!notifUrl) return;
+            try {
+                const res = await fetch(notifUrl + '?last_id=' + encodeURIComponent(lastSeenId), {
+                    headers: { 'Accept': 'application/json' }
+                });
+                if (!res.ok) return;
+
+                const data = await res.json();
+                if (data.last_id && Number(data.last_id) > lastSeenId) {
+                    lastSeenId = Number(data.last_id);
+                }
+
+                if (Array.isArray(data.orders) && data.orders.length > 0) {
+                    queuedOrders = queuedOrders.concat(data.orders);
+                    const latest = queuedOrders[queuedOrders.length - 1];
+                    const totalFmt = Number(latest.total_harga || 0).toLocaleString('id-ID');
+
+                    if (titleEl) {
+                        titleEl.textContent = queuedOrders.length + ' Pesanan Online Baru Masuk!';
+                    }
+                    if (detailEl) {
+                        detailEl.textContent = 'Terbaru: ' + latest.kode_pesanan + ' (' + latest.nama_pemesan + ') - Rp' + totalFmt;
+                    }
+                    if (bannerEl) {
+                        bannerEl.classList.remove('d-none');
+                        bannerEl.classList.add('d-flex');
+                    }
+                    playNotifBeep();
+                }
+            } catch (err) {}
+        }
+
+        setInterval(pollOnlineOrders, 5000);
     });
 </script>
 
