@@ -501,6 +501,11 @@
                 </div>
 
                 <div class="input-box my-2">
+                    <input type="text" name="alamat" value="{{ old('alamat') }}" placeholder="Jl. Indonesi Merdeka ......." required>
+                    <i class="bi bi-geo-alt"></i>
+                </div>
+                                    
+                 <div class="input-box my-2">
                     <input type="text" name="no_hp" value="{{ old('no_hp') }}" placeholder="Nomor WhatsApp (08...)" required>
                     <i class="bi bi-whatsapp"></i>
                 </div>

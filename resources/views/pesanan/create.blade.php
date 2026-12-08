@@ -70,7 +70,7 @@
     }
 
     /* =========================================
-1. HEADER DARK LUXURY
+       1. HEADER DARK LUXURY
        ========================================= */
     .order-hero-dark {
         position: relative;
@@ -129,7 +129,7 @@
     }
 
     /* =========================================
-2. KATALOG & RINGKASAN PESANAN
+       2. KATALOG & RINGKASAN PESANAN
        ========================================= */
     .order-page {
         background: var(--td-cream);
@@ -310,8 +310,32 @@
         animation: fadeSlideIn 0.2s ease-out;
     }
 
+    .inline-cart-warning.is-info {
+        background: #FBF4E8;
+        border-color: #E7C896;
+        color: #6E471B;
+    }
+
     .inline-cart-warning.show {
         display: flex;
+    }
+
+    .midtrans-va-panel {
+        background: #FFF9F2;
+        border: 1.5px dashed #C87D4B;
+        border-radius: 14px;
+        padding: 12px 14px;
+        margin-bottom: 12px;
+        color: var(--td-espresso);
+        animation: fadeSlideIn 0.2s ease-out;
+    }
+
+    .midtrans-va-code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 13.5px;
+        font-weight: 800;
+        color: #24140C;
+        word-break: break-all;
     }
 
     .order-cart-box {
@@ -440,6 +464,29 @@
         display: none;
     }
 
+    .btn-midtrans-direct {
+        background: #24140C;
+        color: var(--td-amber);
+        border: 1.5px solid #C87D4B;
+        border-radius: 50px;
+        padding: 8px 16px;
+        font-size: 12.5px;
+        font-weight: 700;
+        width: 100%;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+    }
+
+    .btn-midtrans-direct:hover {
+        background: #3A2013;
+        color: #FFF8EE;
+        transform: translateY(-1px);
+    }
+
     .payment-success-overlay {
         position: fixed;
         inset: 0;
@@ -500,8 +547,10 @@
 <section class="order-page"
          id="orderPageSection"
          data-order-url="{{ route('pelanggan.order') }}"
+         data-riwayat-url="{{ route('pelanggan.pesanan') }}"
          data-status-url="{{ route('pelanggan.order.midtrans_status') }}"
-         data-token-url="{{ route('pelanggan.order.midtrans_token') }}">
+         data-token-url="{{ route('pelanggan.order.midtrans_token') }}"
+         data-is-production="{{ config('midtrans.is_production') ? '1' : '0' }}">
     <div class="container">
 
         @if(session('success'))
@@ -666,6 +715,25 @@
                             <span id="clientTotalText" class="order-total-value">Rp0</span>
                         </div>
 
+                        <!-- Kotak Info VA & Link Langsung ke Simulator / Web Midtrans -->
+                        <div id="midtransInstructionBox" class="midtrans-va-panel d-none">
+                            <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                                <span id="midtransVaLabel" class="small fw-bold">Simulator Pembayaran Midtrans</span>
+                                <span id="midtransOrderBadge" class="badge rounded-pill" style="background: #EFE4D4; color: #24140C; font-size: 11px;"></span>
+                            </div>
+                            <div id="midtransVaNumber" class="midtrans-va-code d-none mb-1"></div>
+                            <div id="midtransVaHint" class="small text-muted mb-2">
+                                Buka simulator Midtrans di bawah untuk menyelesaikan pembayaran, lalu status pesanan akan otomatis diperbarui.
+                            </div>
+                            <a href="https://simulator.sandbox.midtrans.com/"
+                               id="btnGoMidtransWeb"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               class="btn-midtrans-direct">
+                                <i class="bi bi-box-arrow-up-right"></i> Buka Simulator Pembayaran Midtrans
+                            </a>
+                        </div>
+
                         <div class="mb-3">
                             <button type="button" id="btnPayMidtransVa" class="btn-sim-paid" disabled>
                                 <i class="bi bi-credit-card-2-front me-1"></i> Bayar Sekarang
@@ -697,7 +765,7 @@
         </div>
         <h5 class="fw-bold mb-1 text-white">Pembayaran Berhasil!</h5>
         <p class="small mb-0" style="color: var(--td-soft-cream);">
-            Pesanan kamu sedang otomatis dibuat dan disimpan ke sistem...
+            Mengalihkan ke halaman Pesanan Saya...
         </p>
     </div>
 </div>
@@ -711,6 +779,7 @@
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const CART_STORAGE_KEY = 'toast_district_cart';
+        const MIDTRANS_SANDBOX_SIMULATOR_URL = 'https://simulator.sandbox.midtrans.com/';
         const clientCart = {};
         let inlineAlertTimer = null;
         let midtransPollingTimer = null;
@@ -720,9 +789,18 @@
         const orderSectionEl = document.getElementById('orderPageSection');
         const orderFormEl = document.getElementById('clientOrderForm');
         const orderPageUrl = orderSectionEl ? orderSectionEl.dataset.orderUrl : '';
+        const riwayatUrl = orderSectionEl ? orderSectionEl.dataset.riwayatUrl : '';
         const statusEndpoint = orderSectionEl ? orderSectionEl.dataset.statusUrl : '';
         const tokenEndpoint = orderSectionEl ? orderSectionEl.dataset.tokenUrl : '';
+        const isProduction = orderSectionEl ? orderSectionEl.dataset.isProduction === '1' : false;
         const csrfToken = orderFormEl ? orderFormEl.dataset.csrf : '';
+
+        const instructionBoxEl = document.getElementById('midtransInstructionBox');
+        const vaLabelEl = document.getElementById('midtransVaLabel');
+        const orderBadgeEl = document.getElementById('midtransOrderBadge');
+        const vaNumberEl = document.getElementById('midtransVaNumber');
+        const vaHintEl = document.getElementById('midtransVaHint');
+        const goMidtransBtn = document.getElementById('btnGoMidtransWeb');
 
         const formatRupiah = (val) => 'Rp' + Math.max(0, Math.round(val)).toLocaleString('id-ID');
 
@@ -733,18 +811,84 @@
             });
         }
 
-        function stopMidtransPolling() {
+        function buildMidtransWebUrl(directUrl = '') {
+            if (directUrl && String(directUrl).trim() !== '') {
+                return String(directUrl).trim();
+            }
+            return isProduction ? 'https://app.midtrans.com/' : MIDTRANS_SANDBOX_SIMULATOR_URL;
+        }
+
+        function updateMidtransInstructionPanel(info = {}) {
+            if (!instructionBoxEl) return;
+
+            const webUrl = buildMidtransWebUrl(info.redirectUrl || '');
+            const vaNum = info.vaNumber || '';
+            const bankName = (info.bank || '').toUpperCase();
+            const orderCode = info.orderId || '';
+            const showBox = Boolean(info.show || webUrl || vaNum || orderCode);
+
+            if (!showBox) {
+                instructionBoxEl.classList.add('d-none');
+                return;
+            }
+
+            instructionBoxEl.classList.remove('d-none');
+
+            if (orderBadgeEl) {
+                if (orderCode) {
+                    orderBadgeEl.textContent = orderCode;
+                    orderBadgeEl.classList.remove('d-none');
+                } else {
+                    orderBadgeEl.classList.add('d-none');
+                }
+            }
+
+            if (vaLabelEl) {
+                vaLabelEl.textContent = vaNum
+                    ? ('Kode VA' + (bankName ? ' (' + bankName + ')' : ''))
+                    : (isProduction ? 'Pembayaran Web Midtrans' : 'Simulator Pembayaran Midtrans');
+            }
+
+            if (vaNumberEl) {
+                if (vaNum) {
+                    vaNumberEl.textContent = vaNum;
+                    vaNumberEl.classList.remove('d-none');
+                } else {
+                    vaNumberEl.textContent = '';
+                    vaNumberEl.classList.add('d-none');
+                }
+            }
+
+            if (vaHintEl) {
+                vaHintEl.textContent = vaNum
+                    ? 'Salin kode VA di atas lalu buka simulator Midtrans di bawah untuk menyelesaikan pembayaran.'
+                    : 'Klik tombol di bawah untuk membuka halaman simulator pembayaran Midtrans.';
+            }
+
+            if (goMidtransBtn) {
+                goMidtransBtn.href = webUrl;
+                goMidtransBtn.innerHTML = isProduction
+                    ? '<i class="bi bi-box-arrow-up-right"></i> Buka Halaman Web Midtrans'
+                    : '<i class="bi bi-box-arrow-up-right"></i> Buka Simulator Midtrans';
+                goMidtransBtn.classList.remove('d-none');
+            }
+        }
+
+        function stopMidtransPolling(clearSession = false) {
             if (midtransPollingTimer) {
                 clearInterval(midtransPollingTimer);
                 midtransPollingTimer = null;
             }
-            activeSnapSession = null;
-            const midtransOrderInput = document.getElementById('midtrans_order_id');
-            if (midtransOrderInput) midtransOrderInput.value = '';
+            if (clearSession) {
+                activeSnapSession = null;
+                updateMidtransInstructionPanel({ show: false });
+                const midtransOrderInput = document.getElementById('midtrans_order_id');
+                if (midtransOrderInput) midtransOrderInput.value = '';
+            }
         }
 
         function startMidtransPolling(orderId) {
-            stopMidtransPolling();
+            stopMidtransPolling(false);
             if (!orderId || !statusEndpoint) return;
 
             let attempts = 0;
@@ -752,13 +896,13 @@
 
             midtransPollingTimer = setInterval(async function () {
                 if (orderSubmitting) {
-                    stopMidtransPolling();
+                    stopMidtransPolling(false);
                     return;
                 }
 
                 attempts += 1;
                 if (attempts > maxAttempts) {
-                    stopMidtransPolling();
+                    stopMidtransPolling(false);
                     return;
                 }
 
@@ -773,11 +917,31 @@
                         body: JSON.stringify({ order_id: orderId })
                     });
                     const statusData = await res.json();
+
+                    if (statusData && (statusData.va_number || statusData.redirect_url || statusData.payment_url)) {
+                        const prev = activeSnapSession || {};
+                        const nextVa = statusData.va_number || prev.vaNumber || '';
+                        const nextUrl = statusData.redirect_url || statusData.payment_url || prev.redirectUrl || '';
+                        const nextBank = statusData.bank || prev.bank || '';
+                        activeSnapSession = Object.assign({}, prev, {
+                            vaNumber: nextVa,
+                            redirectUrl: nextUrl,
+                            bank: nextBank
+                        });
+                        updateMidtransInstructionPanel({
+                            show: true,
+                            redirectUrl: nextUrl,
+                            vaNumber: nextVa,
+                            bank: nextBank,
+                            orderId: orderId
+                        });
+                    }
+
                     if (res.ok && statusData.paid && !orderSubmitting) {
-                        stopMidtransPolling();
+                        stopMidtransPolling(false);
                         const orderIdInput = document.getElementById('midtrans_order_id');
                         if (orderIdInput) orderIdInput.value = orderId;
-                        onPaymentSuccess();
+                        onPaymentSuccess(orderId);
                     }
                 } catch (e) {
                     // Abaikan gangguan jaringan sementara saat polling
@@ -785,23 +949,27 @@
             }, 3000);
         }
 
-        function showInlineAlert(message) {
+        function showInlineAlert(message, isInfo = false) {
             const alertBox = document.getElementById('clientInlineAlert');
             const alertText = document.getElementById('clientInlineAlertText');
             if (!alertBox || !alertText) return;
 
             alertText.textContent = message;
+            alertBox.classList.toggle('is-info', Boolean(isInfo));
             alertBox.classList.add('show');
 
             if (inlineAlertTimer) clearTimeout(inlineAlertTimer);
             inlineAlertTimer = setTimeout(function () {
                 alertBox.classList.remove('show');
-            }, 4500);
+            }, 6000);
         }
 
         function hideInlineAlert() {
             const alertBox = document.getElementById('clientInlineAlert');
-            if (alertBox) alertBox.classList.remove('show');
+            if (alertBox) {
+                alertBox.classList.remove('show');
+                alertBox.classList.remove('is-info');
+            }
             if (inlineAlertTimer) clearTimeout(inlineAlertTimer);
         }
 
@@ -834,17 +1002,25 @@
             if (payBtn) payBtn.disabled = roundedTotal <= 0 || orderSubmitting;
         }
 
-        function onPaymentSuccess() {
+        function onPaymentSuccess(orderId = '') {
             if (orderSubmitting) return;
             const total = getClientTotal();
             const form = document.getElementById('clientOrderForm');
             const overlay = document.getElementById('paymentSuccessOverlay');
 
-            if (total <= 0 || !form) return;
+            if (total <= 0 || !form) {
+                if (riwayatUrl) window.location.href = riwayatUrl;
+                return;
+            }
 
             orderSubmitting = true;
-            stopMidtransPolling();
+            stopMidtransPolling(false);
             updatePayButtonState(total);
+
+            if (orderId) {
+                const orderIdInput = document.getElementById('midtrans_order_id');
+                if (orderIdInput) orderIdInput.value = orderId;
+            }
 
             try {
                 localStorage.removeItem(CART_STORAGE_KEY);
@@ -854,7 +1030,7 @@
 
             setTimeout(function () {
                 form.submit();
-            }, 900);
+            }, 650);
         }
 
         function addClientItem(id, name, price, maxStock) {
@@ -904,12 +1080,18 @@
             renderClientCart();
         };
 
-        window.setManualClientQty = function (id, rawValue) {
+        window.setManualClientQty = function (id, rawValue, isBlur = false) {
             const numericId = Number(id);
             if (!clientCart[numericId]) return;
 
             const item = clientCart[numericId];
-            if (rawValue === '') return;
+            if (String(rawValue).trim() === '') {
+                if (isBlur) {
+                    item.qty = 1;
+                    renderClientCart();
+                }
+                return;
+            }
 
             const parsed = parseInt(rawValue, 10);
             if (Number.isNaN(parsed) || parsed < 1) {
@@ -930,7 +1112,7 @@
         };
 
         function renderClientCart() {
-            stopMidtransPolling();
+            stopMidtransPolling(true);
             const box = document.getElementById('clientCartBox');
             const hidden = document.getElementById('clientCartHiddenInputs');
             const totalEl = document.getElementById('clientTotalText');
@@ -971,8 +1153,9 @@
                                 max="${item.maxStock}"
                                 value="${item.qty}"
                                 aria-label="Jumlah ${safeName}"
-                                onchange="setManualClientQty(${item.id}, this.value)"
-                                onkeydown="if (event.key === 'Enter') { event.preventDefault(); setManualClientQty(${item.id}, this.value); }">
+                                onchange="setManualClientQty(${item.id}, this.value, false)"
+                                onblur="setManualClientQty(${item.id}, this.value, true)"
+                                onkeydown="if (event.key === 'Enter') { event.preventDefault(); setManualClientQty(${item.id}, this.value, true); }">
                             <button type="button" class="qty-mini-btn" onclick="updateClientQty(${item.id}, 1)">+</button>
                         </div>
                     </div>
@@ -1076,6 +1259,7 @@
         if (channelSelectEl) {
             channelSelectEl.addEventListener('change', function () {
                 activeSnapSession = null;
+                updateMidtransInstructionPanel({ show: false });
             });
         }
 
@@ -1107,32 +1291,59 @@
                 btn.disabled = true;
                 btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Memuat Pembayaran Midtrans...';
 
-                const openSnapPopup = function (snapToken, orderId) {
-                    activeSnapSession = { token: snapToken, orderId: orderId };
+                const openSnapPopup = function (snapToken, orderId, redirectUrl = '', vaNumber = '', bank = '') {
+                    activeSnapSession = {
+                        token: snapToken,
+                        orderId: orderId,
+                        redirectUrl: redirectUrl,
+                        vaNumber: vaNumber,
+                        bank: bank
+                    };
+                    const orderIdInput = document.getElementById('midtrans_order_id');
+                    if (orderIdInput) orderIdInput.value = orderId || '';
+                    updateMidtransInstructionPanel({
+                        show: true,
+                        redirectUrl: redirectUrl,
+                        vaNumber: vaNumber,
+                        bank: bank,
+                        orderId: orderId
+                    });
                     startMidtransPolling(orderId);
 
                     window.snap.pay(snapToken, {
                         onSuccess: function (result) {
-                            stopMidtransPolling();
-                            const orderIdInput = document.getElementById('midtrans_order_id');
-                            if (orderIdInput) {
-                                orderIdInput.value = orderId || (result && result.order_id) || '';
-                            }
-                            onPaymentSuccess();
+                            const finalOrderId = orderId || (result && result.order_id) || '';
+                            onPaymentSuccess(finalOrderId);
                         },
-                        onPending: function () {
-                            showInlineAlert('Pesanan ' + orderId + ' tercatat BELUM LUNAS di Pesanan Saya. Selesaikan pembayaran di Simulator Midtrans, status akan otomatis berubah menjadi LUNAS.');
+                        onPending: function (result) {
+                            const pendingVa = (result && (result.va_number || (Array.isArray(result.va_numbers) && result.va_numbers[0] && result.va_numbers[0].va_number))) || vaNumber || '';
+                            const pendingBank = (result && (result.bank || (Array.isArray(result.va_numbers) && result.va_numbers[0] && result.va_numbers[0].bank))) || bank || '';
+                            updateMidtransInstructionPanel({
+                                show: true,
+                                redirectUrl: redirectUrl,
+                                vaNumber: pendingVa,
+                                bank: pendingBank,
+                                orderId: orderId
+                            });
+                            showInlineAlert('Pesanan ' + orderId + ' menunggu pembayaran. Buka simulator Midtrans di bawah untuk menyelesaikan pembayaran.', true);
                             btn.disabled = orderSubmitting;
                             btn.innerHTML = originalHtml;
                         },
                         onError: function () {
-                            stopMidtransPolling();
+                            stopMidtransPolling(true);
                             showInlineAlert('Pembayaran gagal diproses. Silakan coba lagi.');
                             btn.disabled = orderSubmitting;
                             btn.innerHTML = originalHtml;
                         },
                         onClose: function () {
-                            showInlineAlert('Pesanan ' + orderId + ' sudah tercatat di Pesanan Saya (status: BELUM LUNAS). Klik Bayar Sekarang lagi untuk membuka pembayaran atau cek menu Pesanan Saya.');
+                            updateMidtransInstructionPanel({
+                                show: true,
+                                redirectUrl: redirectUrl,
+                                vaNumber: vaNumber,
+                                bank: bank,
+                                orderId: orderId
+                            });
+                            showInlineAlert('Jendela pembayaran ditutup. Klik Buka Simulator Midtrans di bawah untuk lanjut membayar.', true);
                             btn.disabled = orderSubmitting;
                             btn.innerHTML = originalHtml;
                         }
@@ -1140,7 +1351,13 @@
                 };
 
                 if (activeSnapSession && activeSnapSession.token && activeSnapSession.orderId) {
-                    openSnapPopup(activeSnapSession.token, activeSnapSession.orderId);
+                    openSnapPopup(
+                        activeSnapSession.token,
+                        activeSnapSession.orderId,
+                        activeSnapSession.redirectUrl || '',
+                        activeSnapSession.vaNumber || '',
+                        activeSnapSession.bank || ''
+                    );
                     return;
                 }
 
@@ -1168,17 +1385,32 @@
                     });
 
                     const data = await response.json();
+                    const midtransPageUrl = data.redirect_url || data.payment_url || data.snap_redirect_url || '';
+                    const initVa = data.va_number || (Array.isArray(data.va_numbers) && data.va_numbers[0] ? data.va_numbers[0].va_number : '') || '';
+                    const initBank = data.bank || (Array.isArray(data.va_numbers) && data.va_numbers[0] ? data.va_numbers[0].bank : '') || '';
 
                     if (!response.ok || !data.snap_token) {
+                        if (midtransPageUrl || data.order_id || initVa) {
+                            updateMidtransInstructionPanel({
+                                show: true,
+                                redirectUrl: midtransPageUrl,
+                                vaNumber: initVa,
+                                bank: initBank,
+                                orderId: data.order_id || ''
+                            });
+                            btn.disabled = false;
+                            btn.innerHTML = originalHtml;
+                            return;
+                        }
                         showInlineAlert(data.message || 'Gagal memulai pembayaran Midtrans.');
                         btn.disabled = false;
                         btn.innerHTML = originalHtml;
                         return;
                     }
 
-                    openSnapPopup(data.snap_token, data.order_id);
+                    openSnapPopup(data.snap_token, data.order_id, midtransPageUrl, initVa, initBank);
                 } catch (err) {
-                    stopMidtransPolling();
+                    stopMidtransPolling(true);
                     showInlineAlert('Terjadi kesalahan jaringan saat menghubungi server Midtrans.');
                     btn.disabled = false;
                     btn.innerHTML = originalHtml;

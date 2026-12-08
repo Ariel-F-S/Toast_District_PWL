@@ -393,6 +393,29 @@
         box-shadow: 0 6px 16px rgba(200, 125, 75, 0.32);
     }
 
+    .btn-web-midtrans {
+        background: #FFF9F2;
+        color: var(--td-espresso);
+        border: 1.5px dashed #C87D4B;
+        border-radius: 50px;
+        padding: 7px 14px;
+        font-size: 12px;
+        font-weight: 700;
+        width: 100%;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        transition: background-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .btn-web-midtrans:hover {
+        background: #F6E9D8;
+        color: var(--td-espresso);
+        transform: translateY(-1px);
+    }
+
     .btn-cek-midtrans {
         background: linear-gradient(135deg, #24140C, #3F2417);
         color: #F2B06B;
@@ -549,24 +572,34 @@
 
         @php
             $sortedOrders = $orders->sortBy(function ($order) {
-                $status = strtolower($order->status_pesanan);
+                $status = strtolower((string) ($order->status_pesanan ?? 'menunggu'));
+                $statusBayar = strtolower((string) ($order->status_pembayaran ?? 'belum_lunas'));
 
-                return match (true) {
-                    str_contains($status, 'menunggu'),
-                    str_contains($status, 'pending') => 1,
+                $isBatal = str_contains($status, 'batal') || str_contains($status, 'tolak') || $statusBayar === 'dibatalkan';
+                if ($isBatal) {
+                    return 5;
+                }
 
-                    str_contains($status, 'siap'),
-                    str_contains($status, 'proses'),
-                    str_contains($status, 'dimasak') => 2,
+                $isSelesai = str_contains($status, 'selesai') || str_contains($status, 'diambil');
+                if ($isSelesai) {
+                    return 4;
+                }
 
-                    str_contains($status, 'selesai'),
-                    str_contains($status, 'diambil') => 3,
+                $isSiap = str_contains($status, 'siap') || str_contains($status, 'proses') || str_contains($status, 'dimasak');
+                if ($isSiap) {
+                    return 3;
+                }
 
-                    str_contains($status, 'batal'),
-                    str_contains($status, 'tolak') => 4,
+                $isMenunggu = str_contains($status, 'menunggu') || str_contains($status, 'pending');
+                if ($statusBayar !== 'lunas') {
+                    return 1;
+                }
 
-                    default => 5,
-                };
+                if ($isMenunggu) {
+                    return 2;
+                }
+
+                return 3;
             });
         @endphp
 
@@ -626,6 +659,7 @@
                     $vaNumber = $order->va_number ?? ($order->virtual_account ?? ($order->nomor_va ?? ''));
                     $paymentUrl = $order->payment_url ?? ($order->redirect_url ?? ($order->snap_redirect_url ?? ''));
                     $snapToken = $order->snap_token ?? '';
+                    $midtransWebUrl = config('midtrans.is_production') ? 'https://app.midtrans.com/' : 'https://simulator.sandbox.midtrans.com/';
                 @endphp
                 <div class="col-md-6 col-lg-4">
                     <div class="client-ord-card js-client-ord-tilt" data-order-code="{{ $order->kode_pesanan }}">
@@ -709,6 +743,12 @@
                                         data-total="{{ $order->total_harga }}">
                                         <i class="bi bi-wallet2"></i> Bayar Sekarang
                                     </button>
+                                    <a href="{{ $paymentUrl ?: $midtransWebUrl }}"
+                                       target="_blank"
+                                       rel="noopener noreferrer"
+                                       class="btn-web-midtrans">
+                                        <i class="bi bi-box-arrow-up-right"></i> Buka Web Midtrans
+                                    </a>
                                     <button type="button"
                                         class="btn-cek-midtrans js-cek-midtrans"
                                         data-order-id="{{ $order->kode_pesanan }}">

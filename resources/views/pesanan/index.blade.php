@@ -53,7 +53,7 @@
     }
 
     /* =========================================
-1. HEADER DARK LUXURY
+       1. HEADER DARK LUXURY
        ========================================= */
     .queue-hero-dark {
         position: relative;
@@ -112,7 +112,7 @@
     }
 
     /* =========================================
-2. FILTER, NOTIFIKASI & KARTU ANTREAN PESANAN
+       2. FILTER, NOTIFIKASI & KARTU ANTREAN PESANAN
        ========================================= */
     .queue-page-wrap {
         background: var(--td-cream);
@@ -576,6 +576,8 @@
                     $isCashPayment = in_array($bayarKey, ['cash', 'tunai'], true);
                     $isCancelledOrder = str_contains($status, 'batal') || str_contains($status, 'tolak') || $statusBayarKey === 'dibatalkan';
                     $canProcessOrder = !$isCancelledOrder && ($statusBayarKey === 'lunas' || $isCashPayment);
+                    $isReadyToPickup = $status === 'siap_diambil' || str_contains($status, 'siap');
+                    $isCompletedOrder = $status === 'selesai' || str_contains($status, 'selesai') || str_contains($status, 'diambil');
                 @endphp
                 <div class="col-md-6 col-lg-4">
                     <div class="queue-order-card js-queue-tilt">
@@ -633,8 +635,17 @@
                             </div>
 
                             @if($canProcessOrder)
-                                <div class="d-flex gap-2">
-                                    @if($order->status_pesanan !== 'siap_diambil' && $order->status_pesanan !== 'selesai')
+                                @if($isReadyToPickup)
+                                    <form action="{{ route('pesanan.updateStatus', $order->id) }}" method="POST">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="status_pesanan" value="selesai">
+                                        <button type="submit" class="btn-queue-done">
+                                            Selesai
+                                        </button>
+                                    </form>
+                                @elseif(!$isCompletedOrder)
+                                    <div class="d-flex gap-2">
                                         <form action="{{ route('pesanan.updateStatus', $order->id) }}" method="POST" class="flex-fill">
                                             @csrf
                                             @method('PATCH')
@@ -643,9 +654,7 @@
                                                 Siap Diambil
                                             </button>
                                         </form>
-                                    @endif
 
-                                    @if($order->status_pesanan !== 'selesai')
                                         <form action="{{ route('pesanan.updateStatus', $order->id) }}" method="POST" class="flex-fill">
                                             @csrf
                                             @method('PATCH')
@@ -654,8 +663,8 @@
                                                 Sudah Diambil / Selesai
                                             </button>
                                         </form>
-                                    @endif
-                                </div>
+                                    </div>
+                                @endif
                             @elseif(!$isCancelledOrder)
                                 <div class="queue-wait-pay-box">
                                     <i class="bi bi-clock-history me-1"></i>
@@ -733,11 +742,15 @@
                 gain.connect(ctx.destination);
                 osc.start();
                 osc.stop(ctx.currentTime + 0.25);
+                setTimeout(() => {
+                    ctx.close().catch(() => {});
+                }, 350);
             } catch (e) {}
         }
 
         if (reloadBtn) {
             reloadBtn.addEventListener('click', function () {
+                queuedOrders = [];
                 window.location.reload();
             });
         }
