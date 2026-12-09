@@ -4,8 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Menu;
 use App\Models\BusinessProfile;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\File;
 
 class MenuController extends Controller
 {
@@ -56,14 +57,13 @@ class MenuController extends Controller
             'harga'     => 'required|numeric|min:0',
             'stok'      => 'required|integer|min:0',
             'deskripsi' => 'nullable|string',
-            'gambar'    => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'gambar'    => 'nullable|image|mimes:jpeg,png,jpg,webp,gif|max:5120',
         ]);
 
         if ($request->hasFile('gambar')) {
-            $validated['gambar'] = $request->file('gambar')->store('menus', 'public');
+            $validated['gambar'] = $this->uploadKeImagesMenu($request->file('gambar'));
         }
 
-        // Otomatis set status_tersedia sesuai jumlah stok
         $validated['status_tersedia'] = $validated['stok'] > 0;
 
         Menu::create($validated);
@@ -80,17 +80,14 @@ class MenuController extends Controller
             'harga'     => 'required|numeric|min:0',
             'stok'      => 'required|integer|min:0',
             'deskripsi' => 'nullable|string',
-            'gambar'    => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'gambar'    => 'nullable|image|mimes:jpeg,png,jpg,webp,gif|max:5120',
         ]);
 
         if ($request->hasFile('gambar')) {
-            if ($menu->gambar && str_starts_with($menu->gambar, 'menus/') && Storage::disk('public')->exists($menu->gambar)) {
-                Storage::disk('public')->delete($menu->gambar);
-            }
-            $validated['gambar'] = $request->file('gambar')->store('menus', 'public');
+            $this->hapusFileGambar($menu->gambar);
+            $validated['gambar'] = $this->uploadKeImagesMenu($request->file('gambar'));
         }
 
-        // Otomatis perbarui status_tersedia saat stok diubah/restock
         $validated['status_tersedia'] = $validated['stok'] > 0;
 
         $menu->update($validated);
@@ -101,13 +98,57 @@ class MenuController extends Controller
 
     public function destroy(Menu $menu)
     {
-        if ($menu->gambar && str_starts_with($menu->gambar, 'menus/') && Storage::disk('public')->exists($menu->gambar)) {
-            Storage::disk('public')->delete($menu->gambar);
+        try {
+            $gambarPath = $menu->gambar;
+
+            $menu->delete();
+            $this->hapusFileGambar($gambarPath);
+
+            return redirect()->route('owner.menus.index')
+                ->with('success', 'Menu berhasil dihapus.');
+        } catch (QueryException $e) {
+            if ($e->getCode() === '23000') {
+                return redirect()->route('owner.menus.index')
+                    ->with('error', 'Menu tidak dapat dihapus karena masih tercatat pada data pesanan.');
+            }
+
+            throw $e;
+        }
+    }
+
+    private function uploadKeImagesMenu($file): string
+    {
+        $ext = strtolower($file->getClientOriginalExtension() ?: 'png');
+        $namaFile = time() . '_' . uniqid() . '.' . $ext;
+        $targetDir = public_path('images/menu');
+
+        if (!File::exists($targetDir)) {
+            File::makeDirectory($targetDir, 0775, true);
         }
 
-        $menu->delete();
+        $file->move($targetDir, $namaFile);
 
-        return redirect()->route('owner.menus.index')
-            ->with('success', 'Menu berhasil dihapus.');
+        return 'images/menu/' . $namaFile;
+    }
+
+    private function hapusFileGambar(?string $path): void
+    {
+        if (!$path) {
+            return;
+        }
+
+        $clean = ltrim($path, '/');
+        $candidates = [
+            public_path($clean),
+            public_path('images/menu/' . basename($clean)),
+            public_path('images/menus/' . basename($clean)),
+            storage_path('app/public/' . preg_replace('#^storage/#', '', $clean)),
+        ];
+
+        foreach (array_unique($candidates) as $filePath) {
+            if (File::exists($filePath) && File::isFile($filePath)) {
+                @File::delete($filePath);
+            }
+        }
     }
 }

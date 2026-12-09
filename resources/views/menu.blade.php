@@ -331,27 +331,6 @@
         transform: scale(1.05) translateY(-2px);
     }
 
-    .cart-status-pill {
-        background: var(--td-espresso);
-        color: var(--td-amber);
-        border: 1.5px solid rgba(242, 176, 107, 0.5);
-        border-radius: 50px;
-        padding: 8px 16px;
-        font-size: 12.5px;
-        font-weight: 700;
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        text-decoration: none;
-        transition: transform 0.2s ease, border-color 0.2s ease;
-    }
-
-    .cart-status-pill:hover {
-        color: var(--td-cream);
-        border-color: var(--td-amber);
-        transform: translateY(-2px);
-    }
-
     .slam-reveal {
         opacity: 1;
         transform: translateY(0) scale(1);
@@ -478,7 +457,7 @@
                     Find Your Favorite Toast
                 </h2>
                 <p class="text-muted mb-0" style="font-size: 14px;">
-                    Klik kartu atau <strong>Detail</strong>, lalu klik <strong>Pesan Sekarang</strong> untuk langsung masuk ke keranjang.
+                    Klik kartu atau <strong>Detail</strong>, lalu klik <strong>Pesan Sekarang</strong> untuk langsung memesan.
                 </p>
             </div>
 
@@ -494,7 +473,7 @@
             </div>
         </div>
 
-        <!-- CATEGORY FILTER + RINGKASAN KERANJANG -->
+        <!-- CATEGORY FILTER -->
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-5 slam-reveal">
             <div class="d-flex flex-wrap gap-2">
                 <button type="button" class="menu-filter-pill active" data-filter="all">
@@ -510,11 +489,6 @@
                     Salted Toast
                 </button>
             </div>
-
-            <a href="{{ $orderTargetUrl }}" class="cart-status-pill" id="menuCartSummary">
-                <i class="bi bi-bag-heart-fill"></i>
-                <span>Keranjang: <strong id="cartCountBadge">0</strong> item</span>
-            </a>
         </div>
 
         <!-- GRID KHUSUS SAAT FILTER BEST SELLER AKTIF -->
@@ -729,11 +703,11 @@
     </div>
 </div>
 
-<!-- NOTIFIKASI MASUK KERANJANG -->
+<!-- NOTIFIKASI PESANAN -->
 <div class="cart-toast-alert" id="cartToastAlert" role="status" aria-live="polite">
     <i class="bi bi-check-circle-fill fs-5" style="color: var(--td-amber);"></i>
     <div>
-        <div class="fw-bold small" id="cartToastTitle">Ditambahkan ke keranjang</div>
+        <div class="fw-bold small" id="cartToastTitle">Menu dipilih</div>
         <small style="color: var(--td-soft-cream);" id="cartToastSub">Mengarahkan ke halaman pesanan...</small>
     </div>
 </div>
@@ -764,18 +738,6 @@
             try {
                 localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
             } catch (e) {}
-            updateCartBadge(items);
-        }
-
-        function updateCartBadge(items) {
-            const list = Array.isArray(items) ? items : readCart();
-            const totalQty = list.reduce(function (sum, item) {
-                return sum + (parseInt(item.qty, 10) || 1);
-            }, 0);
-            const badgeEl = document.getElementById('cartCountBadge');
-            if (badgeEl) {
-                badgeEl.textContent = String(totalQty);
-            }
         }
 
         function addMenuToCart(menuObj) {
@@ -807,7 +769,7 @@
             const subEl = document.getElementById('cartToastSub');
             if (!toastEl) return;
 
-            if (titleEl) titleEl.textContent = menuName + ' masuk keranjang';
+            if (titleEl) titleEl.textContent = menuName + ' dipilih';
             if (subEl) {
                 subEl.textContent = isAuthenticated
                     ? 'Membuka halaman pesanan...'
@@ -815,8 +777,6 @@
             }
             toastEl.classList.add('show');
         }
-
-        updateCartBadge();
 
         // 1. Hero Spotlight
         const heroEl = document.getElementById('menuHeroDark');
@@ -948,7 +908,7 @@
             });
         });
 
-        // 4. Modal Detail & Tambah ke Keranjang Saat Klik "Pesan Sekarang"
+        // 4. Modal Detail & Pesan Sekarang
         const menuDetailModal = document.getElementById('menuDetailModal');
         const modalOrderBtn = document.getElementById('modalOrderBtn');
 

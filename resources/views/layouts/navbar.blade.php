@@ -1,12 +1,12 @@
 <!-- NAVBAR -->
 @php
+    $currentUser = auth()->user();
     $homeBrandUrl = url('/');
-    if (auth()->check()) {
-        if (Auth::user()->role === 'owner') {
-            $homeBrandUrl = route('dashboard');
-        } elseif (Auth::user()->role === 'kasir') {
-            $homeBrandUrl = route('kasir.index');
-        }
+
+    if ($currentUser?->role === 'owner') {
+        $homeBrandUrl = route('dashboard');
+    } elseif ($currentUser?->role === 'kasir') {
+        $homeBrandUrl = route('kasir.index');
     }
 @endphp
 
@@ -120,8 +120,39 @@
         color: #F2B06B;
     }
 
+    .navbar-toast-luxury .dropdown-item.logout-item {
+        color: #ff6b6b !important;
+    }
+
+    .navbar-toast-luxury .dropdown-item.logout-item:hover {
+        background-color: rgba(220, 53, 69, 0.18);
+        color: #ff8787 !important;
+    }
+
     .navbar-toast-luxury .dropdown-divider {
         border-color: rgba(248, 243, 234, 0.12);
+    }
+
+    .modal-toast-confirm .modal-content {
+        background-color: #24140C;
+        color: #F8F3EA;
+        border: 1px solid rgba(242, 176, 107, 0.35);
+        border-radius: 16px;
+    }
+
+    .modal-toast-confirm .btn-confirm-logout {
+        background: #dc3545;
+        color: #ffffff !important;
+        border: none;
+        border-radius: 50px;
+        font-weight: 700;
+        transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+
+    .modal-toast-confirm .btn-confirm-logout:hover {
+        background: #c82333;
+        transform: translateY(-1px);
+        color: #ffffff !important;
     }
 </style>
 
@@ -148,7 +179,7 @@
 
             <ul class="navbar-nav mx-auto my-2 my-lg-0">
                 @auth
-                    @if (Auth::user()->role === 'owner')
+                    @if ($currentUser->role === 'owner')
                         <li class="nav-item">
                             <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}">Dashboard</a>
                         </li>
@@ -162,7 +193,7 @@
                             <a class="nav-link {{ request()->routeIs('owner.laporan.*') ? 'active' : '' }}" href="{{ route('owner.laporan.index') }}">Laporan</a>
                         </li>
 
-                    @elseif (Auth::user()->role === 'kasir')
+                    @elseif ($currentUser->role === 'kasir')
                         <li class="nav-item">
                             <a class="nav-link {{ request()->routeIs('kasir.*') ? 'active' : '' }}" href="{{ route('kasir.index') }}">Kasir POS</a>
                         </li>
@@ -214,16 +245,16 @@
                     <div class="dropdown">
                         <button class="btn btn-nav-amber dropdown-toggle d-inline-flex align-items-center gap-1" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                             <i class="bi bi-person-circle"></i>
-                            <span>{{ Auth::user()->nama ?? Auth::user()->name ?? 'Akun' }}</span>
+                            <span>{{ $currentUser->nama ?? $currentUser->name ?? 'Akun' }}</span>
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end">
                             <li class="px-3 py-2">
                                 <small class="d-block" style="color: #CBBBA8; font-size: 11px;">Login sebagai</small>
                                 <span class="badge rounded-pill text-uppercase mt-1" style="background-color: rgba(242, 176, 107, 0.18); color: #F2B06B; font-size: 10px;">
-                                    {{ Auth::user()->role }}
+                                    {{ $currentUser->role }}
                                 </span>
                             </li>
-                            @if (!in_array(Auth::user()->role, ['owner', 'kasir'], true))
+                            @if (!in_array($currentUser->role, ['owner', 'kasir'], true))
                                 <li>
                                     <a class="dropdown-item py-2" href="{{ route('pelanggan.pesanan') }}">
                                         <i class="bi bi-receipt me-2" style="color: #F2B06B;"></i>Pesanan Saya
@@ -232,12 +263,12 @@
                             @endif
                             <li><hr class="dropdown-divider"></li>
                             <li>
-                                <form action="{{ route('logout') }}" method="POST">
-                                    @csrf
-                                    <button type="submit" class="dropdown-item py-2 text-danger fw-semibold">
-                                        <i class="bi bi-box-arrow-right me-2"></i>Logout
-                                    </button>
-                                </form>
+                                <button type="button"
+                                        class="dropdown-item py-2 logout-item fw-semibold"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#logoutConfirmModal">
+                                    <i class="bi bi-box-arrow-right me-2"></i>Logout
+                                </button>
                             </li>
                         </ul>
                     </div>
@@ -247,3 +278,33 @@
         </div>
     </div>
 </nav>
+
+@auth
+    <!-- MODAL KONFIRMASI LOGOUT -->
+    <div class="modal fade modal-toast-confirm" id="logoutConfirmModal" tabindex="-1" aria-labelledby="logoutConfirmModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content shadow">
+                <div class="modal-header border-0 pb-1">
+                    <h6 class="modal-title fw-bold" id="logoutConfirmModalLabel" style="color: #F2B06B;">
+                        Konfirmasi Logout
+                    </h6>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body pt-1 pb-3" style="color: rgba(248, 243, 234, 0.88); font-size: 13.5px;">
+                    Yakin ingin keluar dari akun <strong>{{ $currentUser->nama ?? $currentUser->name ?? 'ini' }}</strong>?
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-3" data-bs-dismiss="modal">
+                        Batal
+                    </button>
+                    <form action="{{ route('logout') }}" method="POST" class="d-inline">
+                        @csrf
+                        <button type="submit" class="btn btn-sm btn-confirm-logout px-3">
+                            Ya, Logout
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+@endauth

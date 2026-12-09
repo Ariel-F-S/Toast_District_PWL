@@ -42,7 +42,7 @@
     }
 
     /* =========================================
-       1. HEADER DARK LUXURY
+1. HEADER DARK LUXURY
        ========================================= */
     .owner-hero-dark {
         position: relative;
@@ -158,7 +158,7 @@
     }
 
     /* =========================================
-       2. KONTEN KELOLA MENU & TABEL
+2. KONTEN KELOLA MENU & TABEL
        ========================================= */
     .owner-page-wrap {
         background: var(--td-cream);
@@ -297,7 +297,7 @@
     }
 
     /* =========================================
-       3. MODAL TAMBAH & EDIT MENU (INPUT WARM CREAM)
+3. MODAL TAMBAH & EDIT MENU (INPUT WARM CREAM)
        ========================================= */
     .owner-modal-content {
         background: linear-gradient(160deg, #2C1B12 0%, #1A0F0A 100%);
@@ -351,6 +351,23 @@
 
     .owner-modal-hint {
         color: var(--td-soft-cream);
+    }
+
+    .btn-owner-confirm-delete {
+        background: #9A3F26;
+        color: #FFFFFF;
+        border: 1.5px solid #C85A3B;
+        border-radius: 50px;
+        padding: 9px 22px;
+        font-size: 13px;
+        font-weight: 800;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .btn-owner-confirm-delete:hover {
+        background: #B84A2C;
+        color: #FFFFFF;
     }
 </style>
 
@@ -483,7 +500,7 @@
                                     <button type="button" class="btn-owner-edit me-1" data-bs-toggle="modal" data-bs-target="#editMenuModal{{ $menu->id }}">
                                         <i class="bi bi-pencil-square me-1"></i> Edit / Restock
                                     </button>
-                                    <form action="{{ route('owner.menus.destroy', $menu->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Yakin ingin menghapus menu {{ $menu->nama_menu }}?')">
+                                    <form action="{{ route('owner.menus.destroy', $menu->id) }}" method="POST" class="d-inline owner-delete-form" data-menu-name="{{ $menu->nama_menu }}">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn-owner-delete" title="Hapus Menu">
@@ -558,6 +575,29 @@
     </div>
 </section>
 
+<!-- Modal Konfirmasi Hapus Menu -->
+<div class="modal fade" id="deleteMenuModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content owner-modal-content">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fw-bold text-white"><i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>Konfirmasi Hapus Menu</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0 owner-modal-hint">
+                    Yakin ingin menghapus menu <strong class="text-white" id="deleteMenuNameText">ini</strong>? Tindakan ini tidak dapat dibatalkan.
+                </p>
+            </div>
+            <div class="modal-footer border-top-0 pt-0">
+                <button type="button" class="btn btn-outline-light rounded-pill px-4" data-bs-dismiss="modal">Batal</button>
+                <button type="button" class="btn-owner-confirm-delete" id="confirmDeleteMenuBtn">
+                    <i class="bi bi-trash me-1"></i> Ya, Hapus
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Modal Tambah Menu -->
 <div class="modal fade" id="addMenuModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -624,27 +664,65 @@
         const searchInput = document.getElementById('ownerMenuSearchInput');
         const categorySelect = document.getElementById('ownerMenuCategorySelect');
 
-        if (!filterForm) return;
+        if (filterForm) {
+            if (categorySelect) {
+                categorySelect.addEventListener('change', function () {
+                    filterForm.submit();
+                });
+            }
 
-        if (categorySelect) {
-            categorySelect.addEventListener('change', function () {
-                filterForm.submit();
-            });
+            if (searchInput) {
+                let typingTimer;
+                searchInput.addEventListener('input', function () {
+                    clearTimeout(typingTimer);
+                    typingTimer = setTimeout(() => {
+                        filterForm.submit();
+                    }, 400);
+                });
+
+                if (searchInput.value.length > 0) {
+                    searchInput.focus();
+                    searchInput.setSelectionRange(searchInput.value.length, searchInput.value.length);
+                }
+            }
         }
 
-        if (searchInput) {
-            let typingTimer;
-            searchInput.addEventListener('input', function () {
-                clearTimeout(typingTimer);
-                typingTimer = setTimeout(() => {
-                    filterForm.submit();
-                }, 400);
-            });
+        const deleteModalEl = document.getElementById('deleteMenuModal');
+        const deleteMenuNameText = document.getElementById('deleteMenuNameText');
+        const confirmDeleteBtn = document.getElementById('confirmDeleteMenuBtn');
+        let pendingDeleteForm = null;
+        let deleteModalInstance = null;
 
-            if (searchInput.value.length > 0) {
-                searchInput.focus();
-                searchInput.setSelectionRange(searchInput.value.length, searchInput.value.length);
-            }
+        if (deleteModalEl && typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+            deleteModalInstance = bootstrap.Modal.getOrCreateInstance(deleteModalEl);
+        }
+
+        document.querySelectorAll('.owner-delete-form').forEach(function (form) {
+            form.addEventListener('submit', function (e) {
+                if (!deleteModalInstance) {
+                    return;
+                }
+                e.preventDefault();
+                pendingDeleteForm = form;
+                const menuName = form.getAttribute('data-menu-name') || 'menu ini';
+                if (deleteMenuNameText) {
+                    deleteMenuNameText.textContent = menuName;
+                }
+                deleteModalInstance.show();
+            });
+        });
+
+        if (confirmDeleteBtn) {
+            confirmDeleteBtn.addEventListener('click', function () {
+                if (pendingDeleteForm) {
+                    const formToSubmit = pendingDeleteForm;
+                    pendingDeleteForm = null;
+                    if (deleteModalInstance) {
+                        deleteModalInstance.hide();
+                    }
+                    formToSubmit.submit();
+                }
+            });
         }
     });
 </script>

@@ -546,6 +546,16 @@ class PesananController extends Controller
         $orders = DB::table('orders')
             ->where('user_id', Auth::id())
             ->where('jenis_pesanan', 'online')
+            ->orderByRaw("
+                CASE
+                    WHEN status_pesanan = 'dibatalkan' THEN 5
+                    WHEN status_pembayaran = 'belum_lunas' THEN 1
+                    WHEN status_pesanan = 'menunggu' THEN 2
+                    WHEN status_pesanan = 'siap_diambil' THEN 3
+                    WHEN status_pesanan = 'selesai' THEN 4
+                    ELSE 6
+                END ASC
+            ")
             ->orderByDesc('created_at')
             ->get();
 
@@ -569,7 +579,17 @@ class PesananController extends Controller
             $orders = DB::table('orders')
                 ->where('user_id', Auth::id())
                 ->where('jenis_pesanan', 'online')
-                ->orderByDesc('created_at')
+                ->orderByRaw("
+                CASE
+                    WHEN status_pesanan = 'dibatalkan' THEN 5
+                    WHEN status_pembayaran = 'belum_lunas' THEN 1
+                    WHEN status_pesanan = 'menunggu' THEN 2
+                    WHEN status_pesanan = 'siap_diambil' THEN 3
+                    WHEN status_pesanan = 'selesai' THEN 4
+                    ELSE 6
+                END ASC
+            ")
+            ->orderByDesc('created_at')
                 ->get();
         }
 
@@ -603,6 +623,16 @@ class PesananController extends Controller
 
         $query = DB::table('orders')
             ->where('jenis_pesanan', 'online')
+            ->orderByRaw("
+                CASE
+                    WHEN status_pesanan = 'dibatalkan' THEN 5
+                    WHEN status_pembayaran = 'belum_lunas' THEN 1
+                    WHEN status_pesanan = 'menunggu' THEN 2
+                    WHEN status_pesanan = 'siap_diambil' THEN 3
+                    WHEN status_pesanan = 'selesai' THEN 4
+                    ELSE 6
+                END ASC
+            ")
             ->orderByDesc('created_at');
 
         if (in_array($statusFilter, ['menunggu', 'siap_diambil', 'selesai', 'dibatalkan'], true)) {
